@@ -33,7 +33,7 @@ async function connectGamer({ body }) {
             return data;
         }
 
-        const { playerId } = resPlayer.rows[0].playerId;
+        const { playerId } = resPlayer.rows[0];
 
         data = {
             message:    {
