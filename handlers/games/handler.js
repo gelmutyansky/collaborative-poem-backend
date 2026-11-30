@@ -69,7 +69,7 @@ async function startGame({ body }) {
 
         data = {
             message:    'success',
-            statusCode: 200,
+            statusCode: 201,
         };
     }
     catch (e) {

@@ -18,7 +18,7 @@ export default async function(fastify) {
                         playerIds: {
                             type:     'array',
                             items:    { type: 'number' },
-                            minItems: 1,
+                            minItems: 2,
                         },
                     },
                     required:   [
