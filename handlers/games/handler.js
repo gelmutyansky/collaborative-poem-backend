@@ -126,7 +126,7 @@ async function endGame() {
  * Получение статуса игры
  * @param { Object } cookies
  * @param { string? } cookies.playerId
- * @returns { Promise<{ message: string | { game: { gameName: string, isFinished: boolean, poemLinePosition: number, hasPoems: boolean }, gamers: { gamerId: number, playerId: number, playerName: string, isPoemLineSubmitted: boolean }[] }, statusCode: number }>}
+ * @returns { Promise<{ message: string | { game: { gameId: number, gameName: string, isFinished: boolean, poemLinePosition: number, hasPoems: boolean }, gamers: { gamerId: number, playerId: number, playerName: string, isPoemLineSubmitted: boolean }[] }, statusCode: number }>}
  * */
 async function getGameStatus({ cookies }) {
     let data = {
@@ -141,7 +141,8 @@ async function getGameStatus({ cookies }) {
             playerId,
         } = cookies;
 
-        const queryGame = `SELECT games."gameName"                  AS "gameName",
+        const queryGame = `SELECT games."gameId"                    AS "gameId",
+                                  games."gameName"                  AS "gameName",
                                   games."isFinished"                AS "isFinished",
                                   games."poemLinePosition"          AS "poemLinePosition",
                                   poems."poemId" IS NOT NULL        AS "hasPoems",
@@ -169,6 +170,8 @@ async function getGameStatus({ cookies }) {
         }
 
         const {
+
+            gameId,
             gameName,
             isFinished,
             poemLinePosition,
@@ -183,6 +186,7 @@ async function getGameStatus({ cookies }) {
         data = {
             message:    {
                 game:   {
+                    gameId,
                     gameName,
                     isFinished,
                     poemLinePosition,

@@ -80,6 +80,7 @@ export default async function(fastify) {
                                     game:   {
                                         type:       'object',
                                         properties: {
+                                            gameId:           { type: 'number' },
                                             gameName:         { type: 'string' },
                                             isFinished:       { type: 'boolean' },
                                             poemLinePosition: { type: 'number' },
