@@ -158,7 +158,8 @@ async function getGameStatus({ cookies }) {
                                     LEFT JOIN poem_lines
                                               ON poems."poemId" = poem_lines."poemId" AND
                                                  gamers."gamerId" = poem_lines."gamerId"
-                           WHERE games."isActive" IS TRUE`;
+                           WHERE games."isActive" IS TRUE
+                           ORDER BY players."playerName"`;
         const resGame = await db.query(queryGame);
 
         if (resGame.rows.length <= 0) {
@@ -170,7 +171,6 @@ async function getGameStatus({ cookies }) {
         }
 
         const {
-
             gameId,
             gameName,
             isFinished,
