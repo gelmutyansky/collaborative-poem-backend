@@ -95,6 +95,7 @@ export default async function(fastify) {
                                                 gamerId:             { type: 'number' },
                                                 playerName:          { type: 'string' },
                                                 isPoemLineSubmitted: { type: 'boolean' },
+                                                isPoemReadable:      { type: 'boolean' },
                                             },
                                         },
                                     },
