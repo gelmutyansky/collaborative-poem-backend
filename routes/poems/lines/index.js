@@ -61,7 +61,7 @@ export default async function(fastify) {
     );
 
     fastify.get(
-        '/previous',
+        '/current',
         {
             schema: {
                 response: {
@@ -71,7 +71,14 @@ export default async function(fastify) {
                             message: {
                                 type:       'object',
                                 properties: {
-                                    poemLine: { type: 'string' },
+                                    previousPoemLine: {
+                                        type:     'string',
+                                        nullable: true,
+                                    },
+                                    currentPoemLine:  {
+                                        type:     'string',
+                                        nullable: true,
+                                    },
                                 },
                             },
                         },
@@ -86,7 +93,7 @@ export default async function(fastify) {
             },
         },
         async (request, reply) => {
-            const { statusCode, ...data } = await poemLines.getPreviousPoemLine(request);
+            const { statusCode, ...data } = await poemLines.getCurrentPoem(request);
             return reply
                 .status(statusCode)
                 .send(data);
