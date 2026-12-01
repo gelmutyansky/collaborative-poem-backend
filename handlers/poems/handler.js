@@ -44,10 +44,12 @@ async function startPoem() {
                 gamerIdCreator,
             } = poem;
 
+            let position = 1;
+
             const queryInsertFirstLine = `INSERT INTO poem_lines ("poemId", "gamerId", position)
-                                          VALUES ($1, $2, 1)`;
-            const paramsInsertFirstLine = [ poemId, gamerIdCreator ];
-            const resInsertFirstLine = await client.query(queryInsertFirstLine);
+                                          VALUES ($1, $2, $3)`;
+            const paramsInsertFirstLine = [ poemId, gamerIdCreator, position ];
+            const resInsertFirstLine = await client.query(queryInsertFirstLine, paramsInsertFirstLine);
 
             if (resInsertFirstLine.rowCount !== 1) {
                 console.error(`${ funcName }: Линия поэмы другого игрока не добавлена (paramsInsertFirstLine: ${ JSON.stringify(paramsInsertFirstLine) })`);
@@ -58,7 +60,6 @@ async function startPoem() {
 
             let otherGamers = _.without(gamers, gamerIdCreator);
 
-            let position = 1;
             while (otherGamers.length > 0) {
                 position++;
 
