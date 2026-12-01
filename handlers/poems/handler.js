@@ -44,12 +44,14 @@ async function startPoem() {
                 gamerIdCreator,
             } = poem;
 
-            const queryInsertFirstLine = `INSERT INTO poem_lines ("poemId", "gamerId", position)
-                                          VALUES ($1, $2, 1)`;
-            const paramsInsertFirstLine = [ poemId, gamerIdCreator ];
-            const resInsertFirstLine = await client.query(queryInsertFirstLine);
+            let position = 1;
 
-            if (resInsertFirstLine.rowCount <= 0) {
+            const queryInsertFirstLine = `INSERT INTO poem_lines ("poemId", "gamerId", position)
+                                          VALUES ($1, $2, $3)`;
+            const paramsInsertFirstLine = [ poemId, gamerIdCreator, position ];
+            const resInsertFirstLine = await client.query(queryInsertFirstLine, paramsInsertFirstLine);
+
+            if (resInsertFirstLine.rowCount !== 1) {
                 console.error(`${ funcName }: Линия поэмы другого игрока не добавлена (paramsInsertFirstLine: ${ JSON.stringify(paramsInsertFirstLine) })`);
                 return data;
             }
@@ -58,7 +60,6 @@ async function startPoem() {
 
             let otherGamers = _.without(gamers, gamerIdCreator);
 
-            let position = 1;
             while (otherGamers.length > 0) {
                 position++;
 
@@ -83,7 +84,7 @@ async function startPoem() {
                 const paramsInsertLine = [ poemId, gamerIdRandom, position ];
                 const resInsertLine = await client.query(queryInsertLine, paramsInsertLine);
 
-                if (resInsertLine.rowCount <= 0) {
+                if (resInsertLine.rowCount !== 1) {
                     console.error(`${ funcName }: Линия поэмы другого игрока не добавлена (paramsInsertLine: ${ JSON.stringify(paramsInsertLine) })`);
                     return data;
                 }
@@ -99,7 +100,7 @@ async function startPoem() {
                                  WHERE "isActive" IS TRUE`;
         const resUpdateGame = await client.query(queryUpdateGame);
 
-        if (resUpdateGame.rowCount <= 0) {
+        if (resUpdateGame.rowCount !== 1) {
             console.error(`${ funcName } Не получилось обновить позицию в игре`);
             return data;
         }

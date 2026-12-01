@@ -5,7 +5,7 @@ import { errorHandler } from '../../helpers/functions.js';
  * Создание игрока
  * @param { Object } body
  * @param { string } body.playerName
- * @returns { Promise<{ message: string | { playerId: number }, statusCode: number }>}
+ * @returns { Promise<{ message: string | { player: { playerId: number, playerName: string } }, statusCode: number }>}
  * */
 async function createPlayer({ body }) {
     let data = {
@@ -22,7 +22,7 @@ async function createPlayer({ body }) {
 
         const queryInsertPlayer = `INSERT INTO players ("playerName")
                                    VALUES ($1)
-                                   RETURNING "playerId"`;
+                                   RETURNING "playerId", "playerName"`;
         const paramsInsertPlayer = [ playerName ];
         const resInsertPlayer = await db.query(queryInsertPlayer, paramsInsertPlayer);
 
@@ -31,13 +31,13 @@ async function createPlayer({ body }) {
             return data;
         }
 
-        const { playerId } = resInsertPlayer.rows[0];
+        const player = resInsertPlayer.rows[0];
 
         data = {
             message:    {
-                playerId: playerId,
+                player: player,
             },
-            statusCode: 200,
+            statusCode: 201,
         };
     }
     catch (e) {
@@ -49,7 +49,7 @@ async function createPlayer({ body }) {
 
 /**
  * Получение списка игроков
- * @returns { Promise<{ message: string | { playerId: number, playerName: string }[], statusCode: number }>}
+ * @returns { Promise<{ message: string | { players: { playerId: number, playerName: string }[] }, statusCode: number }>}
  * */
 async function getPlayers() {
     let data = {
@@ -66,7 +66,9 @@ async function getPlayers() {
         const resPlayers = await db.query(queryPlayers);
 
         data = {
-            message:    resPlayers.rows,
+            message:    {
+                players: resPlayers.rows,
+            },
             statusCode: 200,
         };
     }

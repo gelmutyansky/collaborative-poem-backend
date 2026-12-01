@@ -24,7 +24,7 @@ async function startGame({ body }) {
                                         WHERE "isActive" IS TRUE`;
         const resCheckExistingGame = await client.query(queryCheckExistingGame);
 
-        if (resCheckExistingGame.rows.length > 0) {
+        if (resCheckExistingGame.rows.length !== 0) {
             data = {
                 message:    'game active',
                 statusCode: 503,
@@ -69,7 +69,7 @@ async function startGame({ body }) {
 
         data = {
             message:    'success',
-            statusCode: 200,
+            statusCode: 201,
         };
     }
     catch (e) {
@@ -105,7 +105,7 @@ async function endGame() {
                                  WHERE "isActive" IS TRUE`;
         const resUpdateGame = await db.query(queryUpdateGame);
 
-        if (resUpdateGame.rowCount <= 0) {
+        if (resUpdateGame.rowCount !== 1) {
             console.error(`${ funcName }: Не получилось закончить игру`);
             return data;
         }
@@ -126,7 +126,7 @@ async function endGame() {
  * Получение статуса игры
  * @param { Object } cookies
  * @param { string? } cookies.playerId
- * @returns { Promise<{ message: string | { game: { gameName: string, isFinished: boolean, poemLinePosition: number, hasPoems: boolean }, gamers: { gamerId: number, playerId: number, playerName: string, isPoemLineSubmitted: boolean }[] }, statusCode: number }>}
+ * @returns { Promise<{ message: string | { game: { gameId: number, gameName: string, isFinished: boolean, poemLinePosition: number, hasPoems: boolean }, gamers: { gamerId: number, playerId: number, playerName: string, isPoemLineSubmitted: boolean, isPoemReadable: boolean }[] }, statusCode: number }>}
  * */
 async function getGameStatus({ cookies }) {
     let data = {
@@ -141,23 +141,29 @@ async function getGameStatus({ cookies }) {
             playerId,
         } = cookies;
 
-        const queryGame = `SELECT games."gameName"                  AS "gameName",
-                                  games."isFinished"                AS "isFinished",
-                                  games."poemLinePosition"          AS "poemLinePosition",
-                                  poems."poemId" IS NOT NULL        AS "hasPoems",
-                                  gamers."gamerId"                  AS "gamerId",
-                                  players."playerId"                AS "playerId",
-                                  players."playerName"              AS "playerName",
-                                  poem_lines."poemLine" IS NOT NULL AS "isPoemLineSubmitted"
+        const queryGame = `SELECT games."gameId"                                                               AS "gameId",
+                                  games."gameName"                                                             AS "gameName",
+                                  games."isFinished"                                                           AS "isFinished",
+                                  games."poemLinePosition"                                                     AS "poemLinePosition",
+                                  poems."poemId" IS NOT NULL                                                   AS "hasPoems",
+                                  gamers."gamerId"                                                             AS "gamerId",
+                                  players."playerId"                                                           AS "playerId",
+                                  players."playerName"                                                         AS "playerName",
+                                  poem_lines."poemLine" IS NOT NULL                                            AS "isPoemLineSubmitted",
+                                  CASE
+                                      WHEN poem_lines."poemLine" IS NOT NULL
+                                          THEN poem_lines."updateDate" END                                     AS "poemLineUpdateDate",
+                                  poems."isReadable"                                                           AS "isPoemReadable"
                            FROM games
                                     LEFT JOIN gamers ON games."gameId" = gamers."gameId"
                                     LEFT JOIN players ON gamers."playerId" = players."playerId"
                                     LEFT JOIN poems ON games."gameId" = poems."gameId"
-                               AND poems."gamerIdCreator" = gamers."gamerId" -- чтобы не дублировались
+                               AND poems."gamerIdCreator" = gamers."gamerId"
                                     LEFT JOIN poem_lines
                                               ON poems."poemId" = poem_lines."poemId" AND
                                                  gamers."gamerId" = poem_lines."gamerId"
-                           WHERE games."isActive" IS TRUE`;
+                           WHERE games."isActive" IS TRUE
+                           ORDER BY "poemLineUpdateDate", players."playerName"`;
         const resGame = await db.query(queryGame);
 
         if (resGame.rows.length <= 0) {
@@ -169,6 +175,7 @@ async function getGameStatus({ cookies }) {
         }
 
         const {
+            gameId,
             gameName,
             isFinished,
             poemLinePosition,
@@ -183,6 +190,7 @@ async function getGameStatus({ cookies }) {
         data = {
             message:    {
                 game:   {
+                    gameId,
                     gameName,
                     isFinished,
                     poemLinePosition,
@@ -220,7 +228,7 @@ async function finishGame() {
                                  WHERE games."isActive" IS TRUE`;
         const resCheckPoems = await db.query(queryCheckPoems);
 
-        if (resCheckPoems.rows.length <= 0) {
+        if (resCheckPoems.rows.length !== 1) {
             console.error(`${ funcName }: Не получен статус поэм`);
             return data;
         }
@@ -242,7 +250,7 @@ async function finishGame() {
                                  WHERE "isActive" IS TRUE`;
         const resUpdateGame = await db.query(queryUpdateGame);
 
-        if (resUpdateGame.rowCount <= 0) {
+        if (resUpdateGame.rowCount !== 1) {
             console.error(`${ funcName }: Не получилось завершить игру`);
             return data;
         }

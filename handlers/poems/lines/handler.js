@@ -5,7 +5,6 @@ import { errorHandler } from '../../../helpers/functions.js';
  * Отправка линии поэмы
  * @param { Object } body
  * @param { string } body.poemLine
- * @param { string } body.fontName
  * @param { Object } cookies
  * @param { string } cookies.playerId
  * @returns { Promise<{ message: string, statusCode: number }>}
@@ -21,7 +20,6 @@ async function submitPoemLine({ body, cookies }) {
     try {
         const {
             poemLine,
-            fontName,
         } = body;
 
         const {
@@ -30,7 +28,6 @@ async function submitPoemLine({ body, cookies }) {
 
         const queryUpdatePoemLine = `UPDATE poem_lines
                                      SET "poemLine"   = $2,
-                                         "fontName"   = $3,
                                          "updateDate" = NOW()
                                      FROM games
                                               INNER JOIN gamers ON games."gameId" = gamers."gameId"
@@ -38,10 +35,10 @@ async function submitPoemLine({ body, cookies }) {
                                        AND poem_lines."gamerId" = gamers."gamerId"
                                        AND poem_lines.position = games."poemLinePosition"
                                        AND poem_lines."poemLine" IS NULL`;
-        const paramsUpdatePoemLine = [ playerId, poemLine, fontName ];
+        const paramsUpdatePoemLine = [ playerId, poemLine ];
         const resUpdatePoemLine = await db.query(queryUpdatePoemLine, paramsUpdatePoemLine);
 
-        if (resUpdatePoemLine.rowCount <= 0) {
+        if (resUpdatePoemLine.rowCount !== 1) {
             console.error(`${ funcName }: Не получилось обновить строку в поэме (paramsUpdatePoemLine: ${ JSON.stringify(paramsUpdatePoemLine) })`);
             return data;
         }
@@ -79,7 +76,6 @@ async function unsubmitPoemLine({ cookies }) {
 
         const queryUpdatePoemLine = `UPDATE poem_lines
                                      SET "poemLine"   = NULL,
-                                         "fontName"   = NULL,
                                          "updateDate" = NOW()
                                      FROM games
                                               INNER JOIN gamers ON games."gameId" = gamers."gameId"
@@ -91,7 +87,7 @@ async function unsubmitPoemLine({ cookies }) {
         const paramsUpdatePoemLine = [ playerId ];
         const resUpdatePoemLine = await db.query(queryUpdatePoemLine, paramsUpdatePoemLine);
 
-        if (resUpdatePoemLine.rowCount <= 0) {
+        if (resUpdatePoemLine.rowCount !== 1) {
             console.error(`${ funcName }: Не получилось обновить строку в поэме (paramsUpdatePoemLine: ${ JSON.stringify(paramsUpdatePoemLine) })`);
             return data;
         }
@@ -109,48 +105,48 @@ async function unsubmitPoemLine({ cookies }) {
 }
 
 /**
- * Получение предыдущей строки поэмы
+ * Получение строк текущей поэмы
  * @param { Object } cookies
  * @param { string } cookies.playerId
- * @returns { Promise<{ message: string | { poemLine: string, fontName: string }, statusCode: number }> }
+ * @returns { Promise<{ message: string | { previousPoemLine: string | null, currentPoemLine: string | null }, statusCode: number }> }
  * */
-async function getPreviousPoemLine({ cookies }) {
+async function getCurrentPoem({ cookies }) {
     let data = {
         message:    'error',
         statusCode: 500,
     };
 
-    const funcName = getPreviousPoemLine.name;
+    const funcName = getCurrentPoem.name;
 
     try {
         const {
             playerId,
         } = cookies;
 
-        const queryPreviousLine = `SELECT poem_lines_previous."poemLine" AS "poemLine",
-                                          poem_lines_previous."fontName" AS "fontName"
-                                   FROM games
-                                            INNER JOIN gamers ON games."gameId" = gamers."gameId"
-                                            INNER JOIN poems ON games."gameId" = poems."gameId"
-                                            INNER JOIN poem_lines poem_lines_current
-                                                       ON poems."poemId" = poem_lines_current."poemId" AND
-                                                          poem_lines_current.position = games."poemLinePosition"
-                                            INNER JOIN poem_lines_current poem_lines_previous
-                                                       ON poem_lines_current."poemId" = poem_lines_previous."poemId" AND
-                                                          poem_lines_current.position = games."poemLinePosition" - 1
-                                   WHERE games."isActive" IS TRUE
-                                     AND gamers."playerId" = $1
-                                     AND poem_lines_current."gamerId" = gamers."gamerId"`;
-        const paramsPreviousLine = [ playerId ];
-        const resPreviousLine = await db.query(queryPreviousLine, paramsPreviousLine);
+        const queryCurrentPoem = `SELECT poem_lines_previous."poemLine" AS "previousPoemLine",
+                                         poem_lines_current."poemLine"  AS "currentPoemLine"
+                                  FROM games
+                                           INNER JOIN gamers ON games."gameId" = gamers."gameId"
+                                           INNER JOIN poems ON games."gameId" = poems."gameId"
+                                           INNER JOIN poem_lines poem_lines_current
+                                                      ON poems."poemId" = poem_lines_current."poemId" AND
+                                                         poem_lines_current.position = games."poemLinePosition"
+                                           LEFT JOIN poem_lines poem_lines_previous
+                                                     ON poem_lines_current."poemId" = poem_lines_previous."poemId" AND
+                                                        poem_lines_previous.position = games."poemLinePosition" - 1
+                                  WHERE games."isActive" IS TRUE
+                                    AND gamers."playerId" = $1
+                                    AND poem_lines_current."gamerId" = gamers."gamerId"`;
+        const paramsCurrentPoem = [ playerId ];
+        const resCurrentPoemLine = await db.query(queryCurrentPoem, paramsCurrentPoem);
 
-        if (resPreviousLine.rows.length <= 0) {
-            console.error(`${ funcName }: Предыдущая строка не найдена (paramsPreviousLine: ${ JSON.stringify(paramsPreviousLine) })`);
+        if (resCurrentPoemLine.rows.length !== 1) {
+            console.error(`${ funcName }: Текущая поэма не найдена (paramsCurrentPoem: ${ JSON.stringify(paramsCurrentPoem) })`);
             return data;
         }
 
         data = {
-            message:    resPreviousLine.rows[0],
+            message:    resCurrentPoemLine.rows[0],
             statusCode: 200,
         };
     }
@@ -165,7 +161,7 @@ async function getPreviousPoemLine({ cookies }) {
  * Получение цельной поэмы
  * @param { Object } cookies
  * @param { string } cookies.playerId
- * @returns { Promise<{ message: string | { poemLine: string, position: number, fontName: string, playerName: string }[], statusCode: number }>}
+ * @returns { Promise<{ message: string | { poemLine: string, position: number, playerName: string }[], statusCode: number }>}
  * */
 async function getAllPoemLines({ cookies }) {
     let data = {
@@ -182,7 +178,6 @@ async function getAllPoemLines({ cookies }) {
 
         const queryLines = `SELECT poem_lines."poemLine" AS "poemLine",
                                    poem_lines."position" AS "position",
-                                   poem_lines."fontName" AS "fontName",
                                    players."playerName"  AS "playerName"
                             FROM games
                                      INNER JOIN gamers ON games."gameId" = gamers."gameId"
@@ -218,6 +213,6 @@ async function getAllPoemLines({ cookies }) {
 export {
     submitPoemLine,
     unsubmitPoemLine,
-    getPreviousPoemLine,
+    getCurrentPoem,
     getAllPoemLines,
 };

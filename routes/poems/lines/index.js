@@ -15,14 +15,9 @@ export default async function(fastify) {
                             type:      'string',
                             minLength: 1,
                         },
-                        fontName: {
-                            type:      'string',
-                            minLength: 1,
-                        },
                     },
                     required:   [
                         'poemLine',
-                        'fontName',
                     ],
                 },
                 response: {
@@ -66,7 +61,7 @@ export default async function(fastify) {
     );
 
     fastify.get(
-        '/previous',
+        '/current',
         {
             schema: {
                 response: {
@@ -76,8 +71,14 @@ export default async function(fastify) {
                             message: {
                                 type:       'object',
                                 properties: {
-                                    poemLine: { type: 'string' },
-                                    fontName: { type: 'string' },
+                                    previousPoemLine: {
+                                        type:     'string',
+                                        nullable: true,
+                                    },
+                                    currentPoemLine:  {
+                                        type:     'string',
+                                        nullable: true,
+                                    },
                                 },
                             },
                         },
@@ -92,7 +93,7 @@ export default async function(fastify) {
             },
         },
         async (request, reply) => {
-            const { statusCode, ...data } = await poemLines.getPreviousPoemLine(request);
+            const { statusCode, ...data } = await poemLines.getCurrentPoem(request);
             return reply
                 .status(statusCode)
                 .send(data);
@@ -114,7 +115,6 @@ export default async function(fastify) {
                                     properties: {
                                         poemLine:   { type: 'string' },
                                         position:   { type: 'number' },
-                                        fontName:   { type: 'string' },
                                         playerName: { type: 'string' },
                                     },
                                 },
