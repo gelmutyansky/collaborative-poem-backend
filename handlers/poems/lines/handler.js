@@ -38,7 +38,7 @@ async function submitPoemLine({ body, cookies }) {
         const paramsUpdatePoemLine = [ playerId, poemLine ];
         const resUpdatePoemLine = await db.query(queryUpdatePoemLine, paramsUpdatePoemLine);
 
-        if (resUpdatePoemLine.rowCount <= 0) {
+        if (resUpdatePoemLine.rowCount !== 1) {
             console.error(`${ funcName }: Не получилось обновить строку в поэме (paramsUpdatePoemLine: ${ JSON.stringify(paramsUpdatePoemLine) })`);
             return data;
         }
@@ -87,7 +87,7 @@ async function unsubmitPoemLine({ cookies }) {
         const paramsUpdatePoemLine = [ playerId ];
         const resUpdatePoemLine = await db.query(queryUpdatePoemLine, paramsUpdatePoemLine);
 
-        if (resUpdatePoemLine.rowCount <= 0) {
+        if (resUpdatePoemLine.rowCount !== 1) {
             console.error(`${ funcName }: Не получилось обновить строку в поэме (paramsUpdatePoemLine: ${ JSON.stringify(paramsUpdatePoemLine) })`);
             return data;
         }

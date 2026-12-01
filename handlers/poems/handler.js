@@ -49,7 +49,7 @@ async function startPoem() {
             const paramsInsertFirstLine = [ poemId, gamerIdCreator ];
             const resInsertFirstLine = await client.query(queryInsertFirstLine);
 
-            if (resInsertFirstLine.rowCount <= 0) {
+            if (resInsertFirstLine.rowCount !== 1) {
                 console.error(`${ funcName }: Линия поэмы другого игрока не добавлена (paramsInsertFirstLine: ${ JSON.stringify(paramsInsertFirstLine) })`);
                 return data;
             }
@@ -83,7 +83,7 @@ async function startPoem() {
                 const paramsInsertLine = [ poemId, gamerIdRandom, position ];
                 const resInsertLine = await client.query(queryInsertLine, paramsInsertLine);
 
-                if (resInsertLine.rowCount <= 0) {
+                if (resInsertLine.rowCount !== 1) {
                     console.error(`${ funcName }: Линия поэмы другого игрока не добавлена (paramsInsertLine: ${ JSON.stringify(paramsInsertLine) })`);
                     return data;
                 }
@@ -99,7 +99,7 @@ async function startPoem() {
                                  WHERE "isActive" IS TRUE`;
         const resUpdateGame = await client.query(queryUpdateGame);
 
-        if (resUpdateGame.rowCount <= 0) {
+        if (resUpdateGame.rowCount !== 1) {
             console.error(`${ funcName } Не получилось обновить позицию в игре`);
             return data;
         }

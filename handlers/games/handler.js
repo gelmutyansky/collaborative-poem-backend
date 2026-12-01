@@ -24,7 +24,7 @@ async function startGame({ body }) {
                                         WHERE "isActive" IS TRUE`;
         const resCheckExistingGame = await client.query(queryCheckExistingGame);
 
-        if (resCheckExistingGame.rows.length > 0) {
+        if (resCheckExistingGame.rows.length !== 0) {
             data = {
                 message:    'game active',
                 statusCode: 503,
@@ -105,7 +105,7 @@ async function endGame() {
                                  WHERE "isActive" IS TRUE`;
         const resUpdateGame = await db.query(queryUpdateGame);
 
-        if (resUpdateGame.rowCount <= 0) {
+        if (resUpdateGame.rowCount !== 1) {
             console.error(`${ funcName }: Не получилось закончить игру`);
             return data;
         }
@@ -224,7 +224,7 @@ async function finishGame() {
                                  WHERE games."isActive" IS TRUE`;
         const resCheckPoems = await db.query(queryCheckPoems);
 
-        if (resCheckPoems.rows.length <= 0) {
+        if (resCheckPoems.rows.length !== 1) {
             console.error(`${ funcName }: Не получен статус поэм`);
             return data;
         }
@@ -246,7 +246,7 @@ async function finishGame() {
                                  WHERE "isActive" IS TRUE`;
         const resUpdateGame = await db.query(queryUpdateGame);
 
-        if (resUpdateGame.rowCount <= 0) {
+        if (resUpdateGame.rowCount !== 1) {
             console.error(`${ funcName }: Не получилось завершить игру`);
             return data;
         }
