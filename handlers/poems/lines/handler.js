@@ -5,7 +5,6 @@ import { errorHandler } from '../../../helpers/functions.js';
  * Отправка линии поэмы
  * @param { Object } body
  * @param { string } body.poemLine
- * @param { string } body.fontName
  * @param { Object } cookies
  * @param { string } cookies.playerId
  * @returns { Promise<{ message: string, statusCode: number }>}
@@ -21,7 +20,6 @@ async function submitPoemLine({ body, cookies }) {
     try {
         const {
             poemLine,
-            fontName,
         } = body;
 
         const {
@@ -30,7 +28,6 @@ async function submitPoemLine({ body, cookies }) {
 
         const queryUpdatePoemLine = `UPDATE poem_lines
                                      SET "poemLine"   = $2,
-                                         "fontName"   = $3,
                                          "updateDate" = NOW()
                                      FROM games
                                               INNER JOIN gamers ON games."gameId" = gamers."gameId"
@@ -38,7 +35,7 @@ async function submitPoemLine({ body, cookies }) {
                                        AND poem_lines."gamerId" = gamers."gamerId"
                                        AND poem_lines.position = games."poemLinePosition"
                                        AND poem_lines."poemLine" IS NULL`;
-        const paramsUpdatePoemLine = [ playerId, poemLine, fontName ];
+        const paramsUpdatePoemLine = [ playerId, poemLine ];
         const resUpdatePoemLine = await db.query(queryUpdatePoemLine, paramsUpdatePoemLine);
 
         if (resUpdatePoemLine.rowCount <= 0) {
@@ -79,7 +76,6 @@ async function unsubmitPoemLine({ cookies }) {
 
         const queryUpdatePoemLine = `UPDATE poem_lines
                                      SET "poemLine"   = NULL,
-                                         "fontName"   = NULL,
                                          "updateDate" = NOW()
                                      FROM games
                                               INNER JOIN gamers ON games."gameId" = gamers."gameId"
@@ -112,7 +108,7 @@ async function unsubmitPoemLine({ cookies }) {
  * Получение предыдущей строки поэмы
  * @param { Object } cookies
  * @param { string } cookies.playerId
- * @returns { Promise<{ message: string | { poemLine: string, fontName: string }, statusCode: number }> }
+ * @returns { Promise<{ message: string | { poemLine: string }, statusCode: number }> }
  * */
 async function getPreviousPoemLine({ cookies }) {
     let data = {
@@ -127,8 +123,7 @@ async function getPreviousPoemLine({ cookies }) {
             playerId,
         } = cookies;
 
-        const queryPreviousLine = `SELECT poem_lines_previous."poemLine" AS "poemLine",
-                                          poem_lines_previous."fontName" AS "fontName"
+        const queryPreviousLine = `SELECT poem_lines_previous."poemLine" AS "poemLine"
                                    FROM games
                                             INNER JOIN gamers ON games."gameId" = gamers."gameId"
                                             INNER JOIN poems ON games."gameId" = poems."gameId"
@@ -165,7 +160,7 @@ async function getPreviousPoemLine({ cookies }) {
  * Получение цельной поэмы
  * @param { Object } cookies
  * @param { string } cookies.playerId
- * @returns { Promise<{ message: string | { poemLine: string, position: number, fontName: string, playerName: string }[], statusCode: number }>}
+ * @returns { Promise<{ message: string | { poemLine: string, position: number, playerName: string }[], statusCode: number }>}
  * */
 async function getAllPoemLines({ cookies }) {
     let data = {
@@ -182,7 +177,6 @@ async function getAllPoemLines({ cookies }) {
 
         const queryLines = `SELECT poem_lines."poemLine" AS "poemLine",
                                    poem_lines."position" AS "position",
-                                   poem_lines."fontName" AS "fontName",
                                    players."playerName"  AS "playerName"
                             FROM games
                                      INNER JOIN gamers ON games."gameId" = gamers."gameId"

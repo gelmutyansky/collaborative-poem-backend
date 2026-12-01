@@ -15,14 +15,9 @@ export default async function(fastify) {
                             type:      'string',
                             minLength: 1,
                         },
-                        fontName: {
-                            type:      'string',
-                            minLength: 1,
-                        },
                     },
                     required:   [
                         'poemLine',
-                        'fontName',
                     ],
                 },
                 response: {
@@ -77,7 +72,6 @@ export default async function(fastify) {
                                 type:       'object',
                                 properties: {
                                     poemLine: { type: 'string' },
-                                    fontName: { type: 'string' },
                                 },
                             },
                         },
@@ -114,7 +108,6 @@ export default async function(fastify) {
                                     properties: {
                                         poemLine:   { type: 'string' },
                                         position:   { type: 'number' },
-                                        fontName:   { type: 'string' },
                                         playerName: { type: 'string' },
                                     },
                                 },
