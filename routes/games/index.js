@@ -84,7 +84,6 @@ export default async function(fastify) {
                                             gameName:         { type: 'string' },
                                             isFinished:       { type: 'boolean' },
                                             poemLinePosition: { type: 'number' },
-                                            hasPoems:         { type: 'boolean' },
                                         },
                                     },
                                     gamers: {
