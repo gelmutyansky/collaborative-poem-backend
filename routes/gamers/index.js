@@ -39,11 +39,12 @@ export default async function(fastify) {
             },
         },
         async (request, reply) => {
-            const { statusCode, ...data } = gamers.connectGamer(request);
+            const { statusCode, ...data } = await gamers.connectGamer(request);
 
             if (statusCode === 200) {
                 reply.setCookie('playerId', `${ data.message.playerId }`, {
                     maxAge: 172800,
+                    path:   '/',
                 });
             }
 

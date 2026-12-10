@@ -18,7 +18,7 @@ export default async function(fastify) {
                         playerIds: {
                             type:     'array',
                             items:    { type: 'number' },
-                            minItems: 1,
+                            minItems: 2,
                         },
                     },
                     required:   [
@@ -80,10 +80,10 @@ export default async function(fastify) {
                                     game:   {
                                         type:       'object',
                                         properties: {
+                                            gameId:           { type: 'number' },
                                             gameName:         { type: 'string' },
                                             isFinished:       { type: 'boolean' },
                                             poemLinePosition: { type: 'number' },
-                                            hasPoems:         { type: 'boolean' },
                                         },
                                     },
                                     gamers: {
@@ -94,6 +94,7 @@ export default async function(fastify) {
                                                 gamerId:             { type: 'number' },
                                                 playerName:          { type: 'string' },
                                                 isPoemLineSubmitted: { type: 'boolean' },
+                                                isPoemReadable:      { type: 'boolean' },
                                             },
                                         },
                                     },

@@ -1,7 +1,5 @@
 import * as db from '../../db/index.js';
-import { errorHandler } from '../../helpers/functions.js';
-
-import _ from 'underscore';
+import { errorHandler, attachPoemOrder } from '../../helpers/functions.js';
 
 /**
  * Начало игры, первоначальное создание записей под поэмы
@@ -34,62 +32,27 @@ async function startPoem() {
             return data;
         }
 
-        /** @type {{ poemId: number, gamerIdCreator: number, order: []? }[]} */
-        const poems = resInsertPoems.rows;
-        const gamers = poems.map(poem => poem.gamerIdCreator);
+        /** @type {{ poemId: number, gamerIdCreator: number, order: [] }[]} */
+        const poems = attachPoemOrder(resInsertPoems.rows);
 
-        for (const [ poemIndex, poem ] of poems.entries()) {
+        for (const poem of poems) {
             const {
                 poemId,
-                gamerIdCreator,
+                order,
             } = poem;
 
-            const queryInsertFirstLine = `INSERT INTO poem_lines ("poemId", "gamerId", position)
-                                          VALUES ($1, $2, 1)`;
-            const paramsInsertFirstLine = [ poemId, gamerIdCreator ];
-            const resInsertFirstLine = await client.query(queryInsertFirstLine);
-
-            if (resInsertFirstLine.rowCount <= 0) {
-                console.error(`${ funcName }: Линия поэмы другого игрока не добавлена (paramsInsertFirstLine: ${ JSON.stringify(paramsInsertFirstLine) })`);
-                return data;
-            }
-
-            poem.order = [ gamerIdCreator ];
-
-            let otherGamers = _.without(gamers, gamerIdCreator);
-
-            let position = 1;
-            while (otherGamers.length > 0) {
-                position++;
-
-                let availableGamers = [ ...otherGamers ];
-
-                if (poemIndex > 0) {
-                    for (const [ poemIndexOther, poemOther ] of poems.entries()) {
-                        if (poemIndexOther === poemIndex) {
-                            break;
-                        }
-
-                        const { order } = poemOther;
-                        const gamerId = order[position - 1];
-                        availableGamers = _.without(availableGamers, gamerId);
-                    }
-                }
-
-                const gamerIdRandom = _.sample(availableGamers);
+            for (const [ orderIndex, gamerId ] of order.entries()) {
+                const position = orderIndex + 1;
 
                 const queryInsertLine = `INSERT INTO poem_lines ("poemId", "gamerId", position)
                                          VALUES ($1, $2, $3)`;
-                const paramsInsertLine = [ poemId, gamerIdRandom, position ];
+                const paramsInsertLine = [ poemId, gamerId, position ];
                 const resInsertLine = await client.query(queryInsertLine, paramsInsertLine);
 
-                if (resInsertLine.rowCount <= 0) {
-                    console.error(`${ funcName }: Линия поэмы другого игрока не добавлена (paramsInsertLine: ${ JSON.stringify(paramsInsertLine) })`);
+                if (resInsertLine.rowCount !== 1) {
+                    console.error(`${ funcName }: Линия поэмы не добавлена (paramsInsertLine: ${ JSON.stringify(paramsInsertLine) })`);
                     return data;
                 }
-
-                poem.order.push(gamerIdRandom);
-                otherGamers = _.without(otherGamers, gamerIdRandom);
             }
         }
 
@@ -99,7 +62,7 @@ async function startPoem() {
                                  WHERE "isActive" IS TRUE`;
         const resUpdateGame = await client.query(queryUpdateGame);
 
-        if (resUpdateGame.rowCount <= 0) {
+        if (resUpdateGame.rowCount !== 1) {
             console.error(`${ funcName } Не получилось обновить позицию в игре`);
             return data;
         }

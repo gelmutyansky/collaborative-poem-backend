@@ -19,13 +19,19 @@ export default async function(fastify) {
                     required:   [ 'playerName' ],
                 },
                 response: {
-                    200:     {
+                    201:     {
                         type:       'object',
                         properties: {
                             message: {
                                 type:       'object',
                                 properties: {
-                                    playerId: { type: 'number' },
+                                    player: {
+                                        type:       'object',
+                                        properties: {
+                                            playerId:   { type: 'number' },
+                                            playerName: { type: 'string' },
+                                        },
+                                    },
                                 },
                             },
                         },
@@ -56,12 +62,17 @@ export default async function(fastify) {
                         type:       'object',
                         properties: {
                             message: {
-                                type:  'array',
-                                items: {
-                                    type:       'object',
-                                    properties: {
-                                        playerId:   { type: 'number' },
-                                        playerName: { type: 'string' },
+                                type:       'object',
+                                properties: {
+                                    players: {
+                                        type:  'array',
+                                        items: {
+                                            type:       'object',
+                                            properties: {
+                                                playerId:   { type: 'number' },
+                                                playerName: { type: 'string' },
+                                            },
+                                        },
                                     },
                                 },
                             },
