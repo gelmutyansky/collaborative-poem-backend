@@ -138,16 +138,31 @@ async function getGameStatus({ cookies }) {
 
     try {
         const {
-            playerId,
+            playerId = null,
         } = cookies;
 
         const queryGame = `SELECT games."gameId",
                                   games."gameName",
                                   games."isFinished",
-                                  games."poemLinePosition"
+                                  games."poemLinePosition",
+                                  gamers."gamerId"                         AS "gamerId",
+                                  gamers."playerId"                        AS "playerId",
+                                  players."playerName"                     AS "playerName",
+                                  poem_lines."poemLine" IS NOT NULL        AS "isPoemLineSubmitted",
+                                  CASE
+                                      WHEN poem_lines."poemLine" IS NOT NULL
+                                          THEN poem_lines."updateDate" END AS "poemLineUpdateDate",
+                                  poems."isReadable"                       AS "isPoemReadable"
                            FROM games
-                           WHERE games."isActive" IS TRUE`;
-        const resGame = await db.query(queryGame);
+                                    INNER JOIN gamers ON games."gameId" = gamers."gameId"
+                                    INNER JOIN players ON gamers."playerId" = players."playerId"
+                                    LEFT JOIN poems ON gamers."gamerId" = poems."gamerIdCreator"
+                                    LEFT JOIN poem_lines ON gamers."gamerId" = poem_lines."gamerId"
+                               AND poem_lines.position = games."poemLinePosition"
+                           WHERE games."isActive" IS TRUE
+                             AND ($1::integer IS NULL OR gamers."playerId" = $1)
+                           ORDER BY players."playerName"`;
+        const resGame = await db.query(queryGame, [ playerId ]);
 
         if (resGame.rows.length === 0) {
             data = {
@@ -157,58 +172,14 @@ async function getGameStatus({ cookies }) {
             return data;
         }
 
-        if (resGame.rows.length > 1) {
-            console.error(`${ funcName }: Больше одной активной игры (resGame.rows.length: ${ resGame.rows.length })`);
-            return data;
-        }
+        const gamers = resGame.rows;
 
         const {
             gameId,
             gameName,
             isFinished,
             poemLinePosition,
-        } = resGame.rows[0];
-
-        let resGamers;
-
-        if (playerId) {
-            const queryGamers = `SELECT gamers."gamerId"                         AS "gamerId",
-                                        gamers."playerId"                        AS "playerId",
-                                        players."playerName"                     AS "playerName",
-                                        poem_lines."poemLine" IS NOT NULL        AS "isPoemLineSubmitted",
-                                        CASE
-                                            WHEN poem_lines."poemLine" IS NOT NULL
-                                                THEN poem_lines."updateDate" END AS "poemLineUpdateDate",
-                                        poems."isReadable"                       AS "isPoemReadable"
-                                 FROM gamers
-                                          INNER JOIN players ON gamers."playerId" = players."playerId"
-                                          LEFT JOIN poems ON gamers."gamerId" = poems."gamerIdCreator"
-                                          LEFT JOIN poem_lines ON gamers."gamerId" = poem_lines."gamerId"
-                                     AND poem_lines.position = $3
-                                 WHERE gamers."gameId" = $1
-                                   AND gamers."playerId" = $2`;
-            const paramsGamers = [ gameId, playerId, poemLinePosition ];
-            resGamers = await db.query(queryGamers, paramsGamers);
-        }
-        else {
-            const queryGamers = `SELECT gamers."gamerId"                         AS "gamerId",
-                                        gamers."playerId"                        AS "playerId",
-                                        players."playerName"                     AS "playerName",
-                                        poem_lines."poemLine" IS NOT NULL        AS "isPoemLineSubmitted",
-                                        CASE
-                                            WHEN poem_lines."poemLine" IS NOT NULL
-                                                THEN poem_lines."updateDate" END AS "poemLineUpdateDate",
-                                        poems."isReadable"                       AS "isPoemReadable"
-                                 FROM gamers
-                                          INNER JOIN players ON gamers."playerId" = players."playerId"
-                                          LEFT JOIN poems ON gamers."gamerId" = poems."gamerIdCreator"
-                                          LEFT JOIN poem_lines ON gamers."gamerId" = poem_lines."gamerId"
-                                     AND poem_lines.position = $2
-                                 WHERE gamers."gameId" = $1
-                                 ORDER BY players."playerName"`;
-            const paramsGamers = [ gameId, poemLinePosition ];
-            resGamers = await db.query(queryGamers, paramsGamers);
-        }
+        } = gamers[0];
 
         data = {
             message:    {
@@ -218,7 +189,7 @@ async function getGameStatus({ cookies }) {
                     isFinished,
                     poemLinePosition,
                 },
-                gamers: resGamers.rows,
+                gamers: gamers,
             },
             statusCode: 200,
         };
