@@ -82,7 +82,7 @@ async function unsubmitPoemLine({ cookies }) {
                                      WHERE gamers."playerId" = $1
                                        AND poem_lines."gamerId" = gamers."gamerId"
                                        AND poem_lines.position = games."poemLinePosition"
-                                       AND poem_lines."poemLine" IS NULL
+                                       AND poem_lines."poemLine" IS NOT NULL
                                        AND games."isFinished" IS FALSE`;
         const paramsUpdatePoemLine = [ playerId ];
         const resUpdatePoemLine = await db.query(queryUpdatePoemLine, paramsUpdatePoemLine);
