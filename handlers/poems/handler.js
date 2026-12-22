@@ -102,9 +102,9 @@ async function continuePoem() {
     const funcName = continuePoem.name;
 
     try {
-        const queryCheckGame = `SELECT g."poemLinePosition"                        AS "poemLinePosition",
-                                       BOOL_AND(pl_current."poemLine" IS NOT NULL) AS "isReadyForNextPosition",
-                                       MAX(pl.position)                            AS "positionMax"
+        const queryCheckGame = `SELECT g."poemLinePosition"                              AS "poemLinePosition",
+                                       BOOL_AND(pl_current."poemLineFinish" IS NOT NULL) AS "isReadyForNextPosition",
+                                       MAX(pl.position)                                  AS "positionMax"
                                 FROM games g
                                          LEFT JOIN poems p ON g."gameId" = p."gameId"
                                          LEFT JOIN poem_lines pl_current
