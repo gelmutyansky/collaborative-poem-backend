@@ -2,20 +2,20 @@ import * as db from '../../../db/index.js';
 import { errorHandler } from '../../../helpers/functions.js';
 
 /**
- * Отправка линии поэмы
+ * Отправка первой линии поэмы
  * @param { Object } body
  * @param { string } body.poemLine
  * @param { Object } cookies
  * @param { string } cookies.playerId
  * @returns { Promise<{ message: string, statusCode: number }>}
  * */
-async function submitPoemLine({ body, cookies }) {
+async function submitPoemLineStart({ body, cookies }) {
     let data = {
         message:    'error',
         statusCode: 500,
     };
 
-    const funcName = submitPoemLine.name;
+    const funcName = submitPoemLineStart.name;
 
     try {
         const {
@@ -27,19 +27,20 @@ async function submitPoemLine({ body, cookies }) {
         } = cookies;
 
         const queryUpdatePoemLine = `UPDATE poem_lines
-                                     SET "poemLine"   = $2,
-                                         "updateDate" = NOW()
+                                     SET "poemLineStart" = $2,
+                                         "updateDate"    = NOW()
                                      FROM games
                                               INNER JOIN gamers ON games."gameId" = gamers."gameId"
                                      WHERE gamers."playerId" = $1
                                        AND poem_lines."gamerId" = gamers."gamerId"
                                        AND poem_lines.position = games."poemLinePosition"
-                                       AND poem_lines."poemLine" IS NULL`;
+                                       AND poem_lines."poemLineStart" IS NULL
+                                       AND poem_lines."poemLineFinish" IS NULL`;
         const paramsUpdatePoemLine = [ playerId, poemLine ];
         const resUpdatePoemLine = await db.query(queryUpdatePoemLine, paramsUpdatePoemLine);
 
         if (resUpdatePoemLine.rowCount !== 1) {
-            console.error(`${ funcName }: Не получилось обновить строку в поэме (paramsUpdatePoemLine: ${ JSON.stringify(paramsUpdatePoemLine) })`);
+            console.error(`${ funcName }: Не получилось обновить первую строку в поэме (paramsUpdatePoemLine: ${ JSON.stringify(paramsUpdatePoemLine) })`);
             return data;
         }
 
@@ -56,18 +57,18 @@ async function submitPoemLine({ body, cookies }) {
 }
 
 /**
- * Отмена линии поэмы
+ * Отмена первой линии поэмы
  * @param { Object } cookies
  * @param { string } cookies.playerId
  * @returns { Promise<{ message: string, statusCode: number }>}
  * */
-async function unsubmitPoemLine({ cookies }) {
+async function unsubmitPoemLineStart({ cookies }) {
     let data = {
         message:    'error',
         statusCode: 500,
     };
 
-    const funcName = unsubmitPoemLine.name;
+    const funcName = unsubmitPoemLineStart.name;
 
     try {
         const {
@@ -75,20 +76,21 @@ async function unsubmitPoemLine({ cookies }) {
         } = cookies;
 
         const queryUpdatePoemLine = `UPDATE poem_lines
-                                     SET "poemLine"   = NULL,
-                                         "updateDate" = NOW()
+                                     SET "poemLineStart" = NULL,
+                                         "updateDate"    = NOW()
                                      FROM games
                                               INNER JOIN gamers ON games."gameId" = gamers."gameId"
                                      WHERE gamers."playerId" = $1
                                        AND poem_lines."gamerId" = gamers."gamerId"
                                        AND poem_lines.position = games."poemLinePosition"
-                                       AND poem_lines."poemLine" IS NOT NULL
+                                       AND poem_lines."poemLineStart" IS NOT NULL
+                                       AND poem_lines."poemLineFinish" IS NULL
                                        AND games."isFinished" IS FALSE`;
         const paramsUpdatePoemLine = [ playerId ];
         const resUpdatePoemLine = await db.query(queryUpdatePoemLine, paramsUpdatePoemLine);
 
         if (resUpdatePoemLine.rowCount !== 1) {
-            console.error(`${ funcName }: Не получилось обновить строку в поэме (paramsUpdatePoemLine: ${ JSON.stringify(paramsUpdatePoemLine) })`);
+            console.error(`${ funcName }: Не получилось обновить вторую строку в поэме (paramsUpdatePoemLine: ${ JSON.stringify(paramsUpdatePoemLine) })`);
             return data;
         }
 
@@ -105,26 +107,135 @@ async function unsubmitPoemLine({ cookies }) {
 }
 
 /**
- * Получение строк текущей поэмы
+ * Отправка первой линии поэмы
+ * @param { Object } body
+ * @param { string } body.poemLine
  * @param { Object } cookies
  * @param { string } cookies.playerId
- * @returns { Promise<{ message: string | { previousPoemLine: string | null, currentPoemLine: string | null }, statusCode: number }> }
+ * @returns { Promise<{ message: string, statusCode: number }>}
  * */
-async function getCurrentPoem({ cookies }) {
+async function submitPoemLineFinish({ body, cookies }) {
     let data = {
         message:    'error',
         statusCode: 500,
     };
 
-    const funcName = getCurrentPoem.name;
+    const funcName = submitPoemLineFinish.name;
+
+    try {
+        const {
+            poemLine,
+        } = body;
+
+        const {
+            playerId,
+        } = cookies;
+
+        const queryUpdatePoemLine = `UPDATE poem_lines
+                                     SET "poemLineFinish" = $2,
+                                         "updateDate"     = NOW()
+                                     FROM games
+                                              INNER JOIN gamers ON games."gameId" = gamers."gameId"
+                                     WHERE gamers."playerId" = $1
+                                       AND poem_lines."gamerId" = gamers."gamerId"
+                                       AND poem_lines.position = games."poemLinePosition"
+                                       AND poem_lines."poemLineStart" IS NOT NULL
+                                       AND poem_lines."poemLineFinish" IS NULL`;
+        const paramsUpdatePoemLine = [ playerId, poemLine ];
+        const resUpdatePoemLine = await db.query(queryUpdatePoemLine, paramsUpdatePoemLine);
+
+        if (resUpdatePoemLine.rowCount !== 1) {
+            console.error(`${ funcName }: Не получилось обновить первую строку в поэме (paramsUpdatePoemLine: ${ JSON.stringify(paramsUpdatePoemLine) })`);
+            return data;
+        }
+
+        data = {
+            message:    'success',
+            statusCode: 200,
+        };
+    }
+    catch (e) {
+        data = errorHandler(e, funcName);
+    }
+
+    return data;
+}
+
+/**
+ * Отмена второй линии поэмы
+ * @param { Object } cookies
+ * @param { string } cookies.playerId
+ * @returns { Promise<{ message: string, statusCode: number }>}
+ * */
+async function unsubmitPoemLineFinish({ cookies }) {
+    let data = {
+        message:    'error',
+        statusCode: 500,
+    };
+
+    const funcName = unsubmitPoemLineStart.name;
 
     try {
         const {
             playerId,
         } = cookies;
 
-        const queryCurrentPoem = `SELECT poem_lines_previous."poemLine" AS "previousPoemLine",
-                                         poem_lines_current."poemLine"  AS "currentPoemLine"
+        const queryUpdatePoemLine = `UPDATE poem_lines
+                                     SET "poemLineFinish" = NULL,
+                                         "updateDate"     = NOW()
+                                     FROM games
+                                              INNER JOIN gamers ON games."gameId" = gamers."gameId"
+                                     WHERE gamers."playerId" = $1
+                                       AND poem_lines."gamerId" = gamers."gamerId"
+                                       AND poem_lines.position = games."poemLinePosition"
+                                       AND poem_lines."poemLineStart" IS NOT NULL
+                                       AND poem_lines."poemLineFinish" IS NOT NULL
+                                       AND games."isFinished" IS FALSE`;
+        const paramsUpdatePoemLine = [ playerId ];
+        const resUpdatePoemLine = await db.query(queryUpdatePoemLine, paramsUpdatePoemLine);
+
+        if (resUpdatePoemLine.rowCount !== 1) {
+            console.error(`${ funcName }: Не получилось обновить вторую строку в поэме (paramsUpdatePoemLine: ${ JSON.stringify(paramsUpdatePoemLine) })`);
+            return data;
+        }
+
+        data = {
+            message:    'success',
+            statusCode: 200,
+        };
+    }
+    catch (e) {
+        data = errorHandler(e, funcName);
+    }
+
+    return data;
+}
+
+/**
+ * Отображение поэмы в виде сообщений во время написания
+ * @param { Object } cookies
+ * @param { string } cookies.playerId
+ * @returns { Promise<{ message: string | { dialogMessages: { sent: boolean, text: string[], avatarText: string | null }[], statusCode: number } }>}
+ * */
+async function getDialogMessages({ cookies }) {
+    let data = {
+        message:    'error',
+        statusCode: 500,
+    };
+
+    const funcName = getDialogMessages.name;
+
+    try {
+        const {
+            playerId,
+        } = cookies;
+
+        const dialogMessages = [];
+
+        const queryCurrentPoem = `SELECT games."poemLinePosition"             AS "poemLinePosition",
+                                         poem_lines_previous."poemLineFinish" AS "previousPoemLineFinish",
+                                         poem_lines_current."poemLineStart"   AS "currentPoemLineStart",
+                                         poem_lines_current."poemLineFinish"  AS "currentPoemLineFinish"
                                   FROM games
                                            INNER JOIN gamers ON games."gameId" = gamers."gameId"
                                            INNER JOIN poems ON games."gameId" = poems."gameId"
@@ -145,8 +256,47 @@ async function getCurrentPoem({ cookies }) {
             return data;
         }
 
+        const {
+            poemLinePosition,
+            previousPoemLineFinish,
+            currentPoemLineStart,
+            currentPoemLineFinish,
+        } = resCurrentPoemLine.rows[0];
+
+        for (let i = 1; i < poemLinePosition; i++) {
+            const textStart = '(скрыто)';
+            let textFinish = textStart;
+            const avatarText = `#${ i }`;
+
+            if (i === poemLinePosition - 1) {
+                textFinish = previousPoemLineFinish;
+            }
+
+            dialogMessages.push({
+                sent:       false,
+                text:       [ textStart, textFinish ],
+                avatarText: avatarText,
+            });
+        }
+
+        if (currentPoemLineStart) {
+            const text = [ currentPoemLineStart ];
+
+            if (currentPoemLineFinish) {
+                text.push(currentPoemLineFinish);
+            }
+
+            dialogMessages.push({
+                sent:       true,
+                text:       text,
+                avatarText: null,
+            });
+        }
+
         data = {
-            message:    resCurrentPoemLine.rows[0],
+            message:    {
+                dialogMessages: dialogMessages,
+            },
             statusCode: 200,
         };
     }
@@ -158,27 +308,31 @@ async function getCurrentPoem({ cookies }) {
 }
 
 /**
- * Получение цельной поэмы
+ * Отображение цельной поэмы в виде сообщений после окончания написания
  * @param { Object } cookies
  * @param { string } cookies.playerId
- * @returns { Promise<{ message: string | { poemLine: string, position: number, playerName: string }[], statusCode: number }>}
+ * @returns { Promise<{ message: string | { sent: boolean, text: string[], playerName: string }[], statusCode: number }>}
  * */
-async function getAllPoemLines({ cookies }) {
+async function getDialogMessagesAll({ cookies }) {
     let data = {
         message:    'error',
         statusCode: 500,
     };
 
-    const funcName = getAllPoemLines.name;
+    const funcName = getDialogMessagesAll.name;
 
     try {
         const {
             playerId,
         } = cookies;
 
-        const queryLines = `SELECT poem_lines."poemLine" AS "poemLine",
-                                   poem_lines."position" AS "position",
-                                   players."playerName"  AS "playerName"
+        const dialogMessages = [];
+
+        const queryLines = `SELECT poem_lines."poemLineStart"  AS "poemLineStart",
+                                   poem_lines."poemLineFinish" AS "poemLineFinish",
+                                   poem_lines."position"       AS "position",
+                                   players."playerName"        AS "playerName",
+                                   players."playerId"          AS "playerId"
                             FROM games
                                      INNER JOIN gamers ON games."gameId" = gamers."gameId"
                                      INNER JOIN poems ON games."gameId" = poems."poemId"
@@ -198,8 +352,27 @@ async function getAllPoemLines({ cookies }) {
             return data;
         }
 
+        for (const line of resLines.rows) {
+            const {
+                poemLineStart,
+                poemLineFinish,
+                // position,
+                playerName,
+            } = line;
+
+            // todo: avatar
+
+            dialogMessages.push({
+                sent:       +line.playerId === +playerId,
+                text:       [ poemLineStart, poemLineFinish ],
+                playerName: playerName,
+            });
+        }
+
         data = {
-            message:    resLines.rows,
+            message:    {
+                dialogMessages: dialogMessages,
+            },
             statusCode: 200,
         };
     }
@@ -211,8 +384,10 @@ async function getAllPoemLines({ cookies }) {
 }
 
 export {
-    submitPoemLine,
-    unsubmitPoemLine,
-    getCurrentPoem,
-    getAllPoemLines,
+    submitPoemLineStart,
+    unsubmitPoemLineStart,
+    submitPoemLineFinish,
+    unsubmitPoemLineFinish,
+    getDialogMessages,
+    getDialogMessagesAll,
 };
