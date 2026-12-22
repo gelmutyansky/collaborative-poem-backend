@@ -126,7 +126,7 @@ async function endGame() {
  * Получение статуса игры
  * @param { Object } cookies
  * @param { string? } cookies.playerId
- * @returns { Promise<{ message: string | { game: { gameId: number, gameName: string, isFinished: boolean, poemLinePosition: number }, gamers: { gamerId: number, playerId: number, playerName: string, isPoemLineSubmitted: boolean, isPoemReadable: boolean }[] }, statusCode: number }>}
+ * @returns { Promise<{ message: string | { game: { gameId: number, gameName: string, isFinished: boolean, poemLinePosition: number }, gamers: { gamerId: number, playerId: number, playerName: string, isPoemLineStartSubmitted: boolean, isPoemLineFinishSubmitted: boolean, isPoemReadable: boolean }[] }, statusCode: number }>}
  * */
 async function getGameStatus({ cookies }) {
     let data = {
@@ -141,18 +141,16 @@ async function getGameStatus({ cookies }) {
             playerId = null,
         } = cookies;
 
-        const queryGame = `SELECT games."gameId",
-                                  games."gameName",
-                                  games."isFinished",
-                                  games."poemLinePosition",
-                                  gamers."gamerId"                         AS "gamerId",
-                                  gamers."playerId"                        AS "playerId",
-                                  players."playerName"                     AS "playerName",
-                                  poem_lines."poemLine" IS NOT NULL        AS "isPoemLineSubmitted",
-                                  CASE
-                                      WHEN poem_lines."poemLine" IS NOT NULL
-                                          THEN poem_lines."updateDate" END AS "poemLineUpdateDate",
-                                  poems."isReadable"                       AS "isPoemReadable"
+        const queryGame = `SELECT games."gameId"                          AS "gameId",
+                                  games."gameName"                        AS "gameName",
+                                  games."isFinished"                      AS "isFinished",
+                                  games."poemLinePosition"                AS "poemLinePosition",
+                                  gamers."gamerId"                        AS "gamerId",
+                                  gamers."playerId"                       AS "playerId",
+                                  players."playerName"                    AS "playerName",
+                                  poem_lines."poemLineStart" IS NOT NULL  AS "isPoemLineStartSubmitted",
+                                  poem_lines."poemLineFinish" IS NOT NULL AS "isPoemLineFinishSubmitted",
+                                  poems."isReadable"                      AS "isPoemReadable"
                            FROM games
                                     INNER JOIN gamers ON games."gameId" = gamers."gameId"
                                     INNER JOIN players ON gamers."playerId" = players."playerId"
@@ -214,7 +212,7 @@ async function finishGame() {
     const funcName = finishGame.name;
 
     try {
-        const queryCheckPoems = `SELECT BOOL_AND(poem_lines."poemLine" IS NOT NULL) AS "arePoemsFinished"
+        const queryCheckPoems = `SELECT BOOL_AND(poem_lines."poemLineFinish" IS NOT NULL) AS "arePoemsFinished"
                                  FROM poem_lines
                                           INNER JOIN poems ON poem_lines."poemId" = poems."poemId"
                                           INNER JOIN games ON poems."gameId" = games."gameId"
