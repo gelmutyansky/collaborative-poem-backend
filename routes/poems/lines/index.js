@@ -5,7 +5,7 @@ import * as poemLines from '../../../handlers/poems/lines/handler.js';
  * */
 export default async function(fastify) {
     fastify.post(
-        '/submit',
+        '/start/submit',
         {
             schema: {
                 body:     {
@@ -31,7 +31,7 @@ export default async function(fastify) {
             },
         },
         async (request, reply) => {
-            const { statusCode, ...data } = await poemLines.submitPoemLine(request);
+            const { statusCode, ...data } = await poemLines.submitPoemLineStart(request);
             return reply
                 .status(statusCode)
                 .send(data);
@@ -39,7 +39,7 @@ export default async function(fastify) {
     );
 
     fastify.post(
-        '/unsubmit',
+        '/start/unsubmit',
         {
             schema: {
                 response: {
@@ -53,7 +53,63 @@ export default async function(fastify) {
             },
         },
         async (request, reply) => {
-            const { statusCode, ...data } = await poemLines.unsubmitPoemLine(request);
+            const { statusCode, ...data } = await poemLines.unsubmitPoemLineStart(request);
+            return reply
+                .status(statusCode)
+                .send(data);
+        },
+    );
+
+    fastify.post(
+        '/finish/submit',
+        {
+            schema: {
+                body:     {
+                    type:       'object',
+                    properties: {
+                        poemLine: {
+                            type:      'string',
+                            minLength: 1,
+                        },
+                    },
+                    required:   [
+                        'poemLine',
+                    ],
+                },
+                response: {
+                    default: {
+                        type:       'object',
+                        properties: {
+                            message: { type: 'string' },
+                        },
+                    },
+                },
+            },
+        },
+        async (request, reply) => {
+            const { statusCode, ...data } = await poemLines.submitPoemLineFinish(request);
+            return reply
+                .status(statusCode)
+                .send(data);
+        },
+    );
+
+    fastify.post(
+        '/finish/unsubmit',
+        {
+            schema: {
+                response: {
+                    default: {
+                        type:       'object',
+                        properties: {
+                            message: { type: 'string' },
+                        },
+                    },
+                },
+            },
+        },
+        async (request, reply) => {
+            const { statusCode, ...data } = await poemLines.unsubmitPoemLineFinish(request);
             return reply
                 .status(statusCode)
                 .send(data);
@@ -61,7 +117,7 @@ export default async function(fastify) {
     );
 
     fastify.get(
-        '/current',
+        '/dialog',
         {
             schema: {
                 response: {
@@ -71,13 +127,22 @@ export default async function(fastify) {
                             message: {
                                 type:       'object',
                                 properties: {
-                                    previousPoemLine: {
-                                        type:     'string',
-                                        nullable: true,
-                                    },
-                                    currentPoemLine:  {
-                                        type:     'string',
-                                        nullable: true,
+                                    dialogMessages: {
+                                        type:  'array',
+                                        items: {
+                                            type:       'object',
+                                            properties: {
+                                                sent:       { type: 'boolean' },
+                                                text:       {
+                                                    type:  'array',
+                                                    items: { type: 'string' },
+                                                },
+                                                avatarText: {
+                                                    type:     'string',
+                                                    nullable: true,
+                                                },
+                                            },
+                                        },
                                     },
                                 },
                             },
@@ -93,7 +158,7 @@ export default async function(fastify) {
             },
         },
         async (request, reply) => {
-            const { statusCode, ...data } = await poemLines.getCurrentPoem(request);
+            const { statusCode, ...data } = await poemLines.getDialogMessages(request);
             return reply
                 .status(statusCode)
                 .send(data);
@@ -101,7 +166,7 @@ export default async function(fastify) {
     );
 
     fastify.get(
-        '/all',
+        '/dialog/all',
         {
             schema: {
                 response: {
@@ -109,13 +174,21 @@ export default async function(fastify) {
                         type:       'object',
                         properties: {
                             message: {
-                                type:  'array',
-                                items: {
-                                    type:       'object',
-                                    properties: {
-                                        poemLine:   { type: 'string' },
-                                        position:   { type: 'number' },
-                                        playerName: { type: 'string' },
+                                type:       'object',
+                                properties: {
+                                    dialogMessages: {
+                                        type:  'array',
+                                        items: {
+                                            type:       'object',
+                                            properties: {
+                                                sent:       { type: 'boolean' },
+                                                text:       {
+                                                    type:  'array',
+                                                    items: { type: 'string' },
+                                                },
+                                                playerName: { type: 'string' },
+                                            },
+                                        },
                                     },
                                 },
                             },
@@ -131,7 +204,7 @@ export default async function(fastify) {
             },
         },
         async (request, reply) => {
-            const { statusCode, ...data } = await poemLines.getAllPoemLines(request);
+            const { statusCode, ...data } = await poemLines.getDialogMessagesAll(request);
             return reply
                 .status(statusCode)
                 .send(data);

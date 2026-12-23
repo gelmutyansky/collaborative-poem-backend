@@ -91,10 +91,10 @@ export default async function(fastify) {
                                         items: {
                                             type:       'object',
                                             properties: {
-                                                gamerId:             { type: 'number' },
-                                                playerName:          { type: 'string' },
-                                                isPoemLineSubmitted: { type: 'boolean' },
-                                                isPoemReadable:      { type: 'boolean' },
+                                                gamerId:                   { type: 'number' },
+                                                playerName:                { type: 'string' },
+                                                isPoemLineStartSubmitted:  { type: 'boolean' },
+                                                isPoemLineFinishSubmitted: { type: 'boolean' },
                                             },
                                         },
                                     },
