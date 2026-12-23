@@ -334,16 +334,16 @@ async function getDialogMessagesAll({ cookies }) {
                                    players."playerName"        AS "playerName",
                                    players."playerId"          AS "playerId"
                             FROM games
-                                     INNER JOIN gamers ON games."gameId" = gamers."gameId"
-                                     INNER JOIN poems ON games."gameId" = poems."poemId"
-                                     INNER JOIN poem_lines on poems."poemId" = poem_lines."poemId"
-                                     INNER JOIN gamers ON poem_lines."gamerId" = gamers."gamerId"
-                                     INNER JOIN players ON gamers."playerId" = players."playerId"
+                                     INNER JOIN gamers author ON games."gameId" = author."gameId"
+                                     INNER JOIN poems ON games."gameId" = poems."gameId" AND
+                                                         author."gamerId" = poems."gamerIdCreator"
+                                     INNER JOIN poem_lines ON poems."poemId" = poem_lines."poemId"
+                                     INNER JOIN gamers collaborators ON poem_lines."gamerId" = collaborators."gamerId"
+                                     INNER JOIN players ON collaborators."playerId" = players."playerId"
                             WHERE games."isActive" IS TRUE
                               AND poems."isReadable" IS TRUE
-                              AND gamers."playerId" = $1
-                              AND poems."gamerIdCreator" = gamers."gamerId"
-                            ORDER BY poem_lines.position`;
+                              AND author."playerId" = $1
+                            ORDER BY poem_lines.position;`;
         const paramsLines = [ playerId ];
         const resLines = await db.query(queryLines, paramsLines);
 
