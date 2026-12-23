@@ -341,7 +341,6 @@ async function getDialogMessagesAll({ cookies }) {
                                      INNER JOIN gamers collaborators ON poem_lines."gamerId" = collaborators."gamerId"
                                      INNER JOIN players ON collaborators."playerId" = players."playerId"
                             WHERE games."isActive" IS TRUE
-                              AND poems."isReadable" IS TRUE
                               AND author."playerId" = $1
                             ORDER BY poem_lines.position;`;
         const paramsLines = [ playerId ];

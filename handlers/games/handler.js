@@ -126,7 +126,7 @@ async function endGame() {
  * Получение статуса игры
  * @param { Object } cookies
  * @param { string? } cookies.playerId
- * @returns { Promise<{ message: string | { game: { gameId: number, gameName: string, isFinished: boolean, poemLinePosition: number }, gamers: { gamerId: number, playerId: number, playerName: string, isPoemLineStartSubmitted: boolean, isPoemLineFinishSubmitted: boolean, isPoemReadable: boolean }[] }, statusCode: number }>}
+ * @returns { Promise<{ message: string | { game: { gameId: number, gameName: string, isFinished: boolean, poemLinePosition: number }, gamers: { gamerId: number, playerId: number, playerName: string, isPoemLineStartSubmitted: boolean, isPoemLineFinishSubmitted: boolean }[] }, statusCode: number }>}
  * */
 async function getGameStatus({ cookies }) {
     let data = {
@@ -149,8 +149,7 @@ async function getGameStatus({ cookies }) {
                                   gamers."playerId"                       AS "playerId",
                                   players."playerName"                    AS "playerName",
                                   poem_lines."poemLineStart" IS NOT NULL  AS "isPoemLineStartSubmitted",
-                                  poem_lines."poemLineFinish" IS NOT NULL AS "isPoemLineFinishSubmitted",
-                                  poems."isReadable"                      AS "isPoemReadable"
+                                  poem_lines."poemLineFinish" IS NOT NULL AS "isPoemLineFinishSubmitted"
                            FROM games
                                     INNER JOIN gamers ON games."gameId" = gamers."gameId"
                                     INNER JOIN players ON gamers."playerId" = players."playerId"
