@@ -52,11 +52,13 @@ async function startGame({ body }) {
 
         const { gameId } = resInsertGame.rows[0];
 
-        const queryInsertGamers = `INSERT INTO gamers ("gameId", "playerId")
-                                   VALUES (${ playerIds
-                                       .map((playerId, index) => `$1, $${ index + 2 }`)
-                                       .join('), (') })`;
-        const paramsInsertGamers = [ gameId, ...playerIds ];
+        const queryInsertGamers = `INSERT INTO gamers ("gameId", "playerId", "avatarUrl")
+                                   SELECT $1          AS "gameId",
+                                          "playerId"  AS "playerId",
+                                          "avatarUrl" AS "avatarUrl"
+                                   FROM players
+                                   WHERE players."playerId" = ANY ($2)`;
+        const paramsInsertGamers = [ gameId, playerIds ];
         const resInsertGamers = await client.query(queryInsertGamers, paramsInsertGamers);
 
         if (resInsertGamers.rowCount !== playerIds.length) {
