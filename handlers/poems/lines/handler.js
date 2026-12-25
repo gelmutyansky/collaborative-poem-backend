@@ -215,7 +215,7 @@ async function unsubmitPoemLineFinish({ cookies }) {
  * Отображение поэмы в виде сообщений во время написания
  * @param { Object } cookies
  * @param { string } cookies.playerId
- * @returns { Promise<{ message: string | { dialogMessages: { sent: boolean, text: string[], avatarText: string | null }[], statusCode: number } }>}
+ * @returns { Promise<{ message: string | { dialogMessages: { sent: boolean, text: string[], avatarText: string | null, id: string }[], statusCode: number } }>}
  * */
 async function getDialogMessages({ cookies }) {
     let data = {
@@ -233,7 +233,9 @@ async function getDialogMessages({ cookies }) {
         const dialogMessages = [];
 
         const queryCurrentPoem = `SELECT games."poemLinePosition"             AS "poemLinePosition",
+                                         poem_lines_previous."poemLineId"     AS "previousPoemLineId",
                                          poem_lines_previous."poemLineFinish" AS "previousPoemLineFinish",
+                                         poem_lines_current."poemLineId"      AS "currentPoemLineId",
                                          poem_lines_current."poemLineStart"   AS "currentPoemLineStart",
                                          poem_lines_current."poemLineFinish"  AS "currentPoemLineFinish"
                                   FROM games
@@ -258,7 +260,9 @@ async function getDialogMessages({ cookies }) {
 
         const {
             poemLinePosition,
+            previousPoemLineId,
             previousPoemLineFinish,
+            currentPoemLineId,
             currentPoemLineStart,
             currentPoemLineFinish,
         } = resCurrentPoemLine.rows[0];
@@ -267,15 +271,18 @@ async function getDialogMessages({ cookies }) {
             const textStart = '(скрыто)';
             let textFinish = textStart;
             const avatarText = `#${ i }`;
+            let id = `fake_${ i }`;
 
             if (i === poemLinePosition - 1) {
                 textFinish = previousPoemLineFinish;
+                id = `${ previousPoemLineId }`;
             }
 
             dialogMessages.push({
                 sent:       false,
                 text:       [ textStart, textFinish ],
                 avatarText: avatarText,
+                id:         id,
             });
         }
 
@@ -290,6 +297,7 @@ async function getDialogMessages({ cookies }) {
                 sent:       true,
                 text:       text,
                 avatarText: null,
+                id:         `${ currentPoemLineId }`,
             });
         }
 
@@ -311,7 +319,7 @@ async function getDialogMessages({ cookies }) {
  * Отображение цельной поэмы в виде сообщений после окончания написания
  * @param { Object } cookies
  * @param { string } cookies.playerId
- * @returns { Promise<{ message: string | { sent: boolean, text: string[], playerName: string }[], statusCode: number }>}
+ * @returns { Promise<{ message: string | { sent: boolean, text: string[], playerName: string, id: number }[], statusCode: number }>}
  * */
 async function getDialogMessagesAll({ cookies }) {
     let data = {
@@ -332,7 +340,8 @@ async function getDialogMessagesAll({ cookies }) {
                                    poem_lines."poemLineFinish" AS "poemLineFinish",
                                    poem_lines."position"       AS "position",
                                    players."playerName"        AS "playerName",
-                                   players."playerId"          AS "playerId"
+                                   players."playerId"          AS "playerId",
+                                   poem_lines."poemLineId"     AS "id"
                             FROM games
                                      INNER JOIN gamers author ON games."gameId" = author."gameId"
                                      INNER JOIN poems ON games."gameId" = poems."gameId" AND
