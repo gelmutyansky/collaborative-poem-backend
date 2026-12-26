@@ -82,7 +82,6 @@ export default async function(fastify) {
         '/avatar/upload',
         {
             schema: {
-                consumes: [ 'multipart/form-data' ],
                 response: {
                     default: {
                         type:       'object',
