@@ -194,6 +194,24 @@ export default async function(fastify) {
                                             },
                                         },
                                     },
+                                    hiddenMessages: {
+                                        type:  'array',
+                                        items: {
+                                            type:       'object',
+                                            properties: {
+                                                sent:       { type: 'boolean' },
+                                                text:       {
+                                                    type:  'array',
+                                                    items: { type: 'string' },
+                                                },
+                                                playerName: { type: 'string' },
+                                                avatarUrl:  {
+                                                    type:     'string',
+                                                    nullable: true,
+                                                },
+                                            },
+                                        },
+                                    },
                                 },
                             },
                         },
