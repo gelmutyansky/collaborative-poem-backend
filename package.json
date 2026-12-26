@@ -20,6 +20,7 @@
     "@fastify/autoload": "^6.0.0",
     "@fastify/cookie": "^11.0.2",
     "@fastify/etag": "^6.2.0",
+    "@fastify/multipart": "^10.1.10",
     "@fastify/sensible": "^6.0.0",
     "@fastify/static": "^11.0.0",
     "@types/pg": "^8.20.0",
@@ -27,6 +28,7 @@
     "fastify": "^5.0.0",
     "fastify-cli": "^8.0.4",
     "fastify-plugin": "^6.0.1",
+    "fs-extra": "^11.4.1",
     "pg": "^8.22.0",
     "underscore": "^1.13.8"
   },
