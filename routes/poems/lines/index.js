@@ -187,6 +187,10 @@ export default async function(fastify) {
                                                     items: { type: 'string' },
                                                 },
                                                 playerName: { type: 'string' },
+                                                avatarUrl:  {
+                                                    type:     'string',
+                                                    nullable: true,
+                                                },
                                             },
                                         },
                                     },
