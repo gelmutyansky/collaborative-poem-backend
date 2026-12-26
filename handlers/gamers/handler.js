@@ -52,12 +52,13 @@ async function connectGamer({ body }) {
 
 /**
  * Загрузка аватарки игроком
- * @param { Function } file
- * @param { Object } cookies
- * @param { number } cookies.playerId
+ * @param { Object } request
+ * @param { Function } request.file
+ * @param { Object } request.cookies
+ * @param { number } request.cookies.playerId
  * @returns { Promise<{ message: string, statusCode: number }>}
  * */
-async function uploadAvatar({ file, cookies }) {
+async function uploadAvatar(request) {
     let data = {
         message:    'error',
         statusCode: 500,
@@ -72,17 +73,17 @@ async function uploadAvatar({ file, cookies }) {
     try {
         const {
             playerId,
-        } = cookies;
+        } = request.cookies;
 
         /** @type { fastifyMultipart.MultipartFile | undefined } **/
-        const fileData = await file();
+        const fileData = await request.file();
 
         if (!fileData) {
             data.message = 'no file uploaded';
             return fileData;
         }
 
-        avatarUrl = getAvatarUrl(fileData);
+        avatarUrl = await getAvatarUrl(fileData);
 
         await client.query('BEGIN');
         hasTransaction = true;
@@ -93,7 +94,6 @@ async function uploadAvatar({ file, cookies }) {
                                    SET "avatarUrl"  = $2,
                                        "updateDate" = NOW()
                                    WHERE "playerId" = $1`;
-
         const resUpdatePlayer = await client.query(queryUpdatePlayer, params);
 
         if (resUpdatePlayer.rowCount !== 1) {
