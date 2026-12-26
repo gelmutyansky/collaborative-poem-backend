@@ -16,7 +16,7 @@ export async function getAvatarUrl(fileData) {
     await ensureDir(avatarFolder);
     const fileName = randomUUID();
     const fileArray = [ ...folderArray, fileName ];
-    const avatarFileUrl = path.join(...fileArray);
+    const avatarFileUrl = path.join(__dirname, '..', ...fileArray);
     await pipeline(fileData.file, createWriteStream(avatarFileUrl));
     return `/${ fileArray.join('/') }`;
 }
