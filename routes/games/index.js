@@ -95,6 +95,10 @@ export default async function(fastify) {
                                                 playerName:                { type: 'string' },
                                                 isPoemLineStartSubmitted:  { type: 'boolean' },
                                                 isPoemLineFinishSubmitted: { type: 'boolean' },
+                                                avatarUrl:                 {
+                                                    type:     'string',
+                                                    nullable: true,
+                                                },
                                             },
                                         },
                                     },

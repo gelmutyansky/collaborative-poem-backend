@@ -311,7 +311,7 @@ async function getDialogMessages({ cookies }) {
  * Отображение цельной поэмы в виде сообщений после окончания написания
  * @param { Object } cookies
  * @param { string } cookies.playerId
- * @returns { Promise<{ message: string | { sent: boolean, text: string[], playerName: string }[], statusCode: number }>}
+ * @returns { Promise<{ message: string | { dialogMessages: { sent: boolean, text: string[], playerName: string, avatarUrl: string | null }[], hiddenMessages: { sent: boolean, text: string[], playerName: string, avatarUrl: string | null }[] }, statusCode: number }>}
  * */
 async function getDialogMessagesAll({ cookies }) {
     let data = {
@@ -327,12 +327,14 @@ async function getDialogMessagesAll({ cookies }) {
         } = cookies;
 
         const dialogMessages = [];
+        const hiddenMessages = [];
 
         const queryLines = `SELECT poem_lines."poemLineStart"  AS "poemLineStart",
                                    poem_lines."poemLineFinish" AS "poemLineFinish",
                                    poem_lines."position"       AS "position",
                                    players."playerName"        AS "playerName",
-                                   players."playerId"          AS "playerId"
+                                   players."playerId"          AS "playerId",
+                                   collaborators."avatarUrl"   AS "avatarUrl"
                             FROM games
                                      INNER JOIN gamers author ON games."gameId" = author."gameId"
                                      INNER JOIN poems ON games."gameId" = poems."gameId" AND
@@ -355,22 +357,43 @@ async function getDialogMessagesAll({ cookies }) {
             const {
                 poemLineStart,
                 poemLineFinish,
-                // position,
                 playerName,
+                avatarUrl,
             } = line;
 
-            // todo: avatar
+            const sent = +line.playerId === +playerId;
 
-            dialogMessages.push({
-                sent:       +line.playerId === +playerId,
+            const dialogMessage = {
+                sent:       sent,
                 text:       [ poemLineStart, poemLineFinish ],
                 playerName: playerName,
-            });
+                avatarUrl:  avatarUrl,
+            };
+
+            dialogMessages.push(dialogMessage);
+
+            if (sent) {
+                hiddenMessages.push(dialogMessage);
+            }
+            else {
+                if (hiddenMessages.length > 1) {
+                    hiddenMessages[1].text.push(...dialogMessage.text);
+                }
+                else {
+                    hiddenMessages.push({
+                        sent:       sent,
+                        text:       [ ...dialogMessage.text ],
+                        playerName: '',
+                        avatarUrl:  '',
+                    });
+                }
+            }
         }
 
         data = {
             message:    {
                 dialogMessages: dialogMessages,
+                hiddenMessages: hiddenMessages,
             },
             statusCode: 200,
         };

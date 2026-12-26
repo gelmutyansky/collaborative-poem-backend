@@ -77,4 +77,26 @@ export default async function(fastify) {
                 });
         },
     );
+
+    fastify.post(
+        '/avatar/upload',
+        {
+            schema: {
+                response: {
+                    default: {
+                        type:       'object',
+                        properties: {
+                            message: { type: 'string' },
+                        },
+                    },
+                },
+            },
+        },
+        async (request, reply) => {
+            const { statusCode, ...data } = await gamers.uploadAvatar(request);
+            return reply
+                .status(statusCode)
+                .send(data);
+        },
+    );
 }

@@ -52,11 +52,13 @@ async function startGame({ body }) {
 
         const { gameId } = resInsertGame.rows[0];
 
-        const queryInsertGamers = `INSERT INTO gamers ("gameId", "playerId")
-                                   VALUES (${ playerIds
-                                       .map((playerId, index) => `$1, $${ index + 2 }`)
-                                       .join('), (') })`;
-        const paramsInsertGamers = [ gameId, ...playerIds ];
+        const queryInsertGamers = `INSERT INTO gamers ("gameId", "playerId", "avatarUrl")
+                                   SELECT $1          AS "gameId",
+                                          "playerId"  AS "playerId",
+                                          "avatarUrl" AS "avatarUrl"
+                                   FROM players
+                                   WHERE players."playerId" = ANY ($2)`;
+        const paramsInsertGamers = [ gameId, playerIds ];
         const resInsertGamers = await client.query(queryInsertGamers, paramsInsertGamers);
 
         if (resInsertGamers.rowCount !== playerIds.length) {
@@ -126,7 +128,7 @@ async function endGame() {
  * Получение статуса игры
  * @param { Object } cookies
  * @param { string? } cookies.playerId
- * @returns { Promise<{ message: string | { game: { gameId: number, gameName: string, isFinished: boolean, poemLinePosition: number }, gamers: { gamerId: number, playerId: number, playerName: string, isPoemLineStartSubmitted: boolean, isPoemLineFinishSubmitted: boolean }[] }, statusCode: number }>}
+ * @returns { Promise<{ message: string | { game: { gameId: number, gameName: string, isFinished: boolean, poemLinePosition: number }, gamers: { gamerId: number, playerId: number, playerName: string, isPoemLineStartSubmitted: boolean, isPoemLineFinishSubmitted: boolean, avatarUrl: string | null }[] }, statusCode: number }>}
  * */
 async function getGameStatus({ cookies }) {
     let data = {
@@ -149,7 +151,8 @@ async function getGameStatus({ cookies }) {
                                   gamers."playerId"                       AS "playerId",
                                   players."playerName"                    AS "playerName",
                                   poem_lines."poemLineStart" IS NOT NULL  AS "isPoemLineStartSubmitted",
-                                  poem_lines."poemLineFinish" IS NOT NULL AS "isPoemLineFinishSubmitted"
+                                  poem_lines."poemLineFinish" IS NOT NULL AS "isPoemLineFinishSubmitted",
+                                  gamers."avatarUrl"                      AS "avatarUrl"
                            FROM games
                                     INNER JOIN gamers ON games."gameId" = gamers."gameId"
                                     INNER JOIN players ON gamers."playerId" = players."playerId"
