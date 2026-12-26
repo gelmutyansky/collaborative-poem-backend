@@ -311,7 +311,7 @@ async function getDialogMessages({ cookies }) {
  * Отображение цельной поэмы в виде сообщений после окончания написания
  * @param { Object } cookies
  * @param { string } cookies.playerId
- * @returns { Promise<{ message: string | { sent: boolean, text: string[], playerName: string }[], statusCode: number }>}
+ * @returns { Promise<{ message: string | { sent: boolean, text: string[], playerName: string, avatarUrl: string | null }[], statusCode: number }>}
  * */
 async function getDialogMessagesAll({ cookies }) {
     let data = {
@@ -332,7 +332,8 @@ async function getDialogMessagesAll({ cookies }) {
                                    poem_lines."poemLineFinish" AS "poemLineFinish",
                                    poem_lines."position"       AS "position",
                                    players."playerName"        AS "playerName",
-                                   players."playerId"          AS "playerId"
+                                   players."playerId"          AS "playerId",
+                                   collaborators."avatarUrl"   AS "avatarUrl"
                             FROM games
                                      INNER JOIN gamers author ON games."gameId" = author."gameId"
                                      INNER JOIN poems ON games."gameId" = poems."gameId" AND
@@ -357,14 +358,14 @@ async function getDialogMessagesAll({ cookies }) {
                 poemLineFinish,
                 // position,
                 playerName,
+                avatarUrl,
             } = line;
-
-            // todo: avatar
 
             dialogMessages.push({
                 sent:       +line.playerId === +playerId,
                 text:       [ poemLineStart, poemLineFinish ],
                 playerName: playerName,
+                avatarUrl:  avatarUrl,
             });
         }
 
