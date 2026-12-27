@@ -144,4 +144,28 @@ export default async function(fastify) {
                 .send(data);
         },
     );
+
+    fastify.get(
+        '/ws',
+        {
+            schema:    {
+                response: {
+                    default: {
+                        type:       'object',
+                        properties: {
+                            message: { type: 'string' },
+                        },
+                    },
+                },
+            },
+            wsHandler: (socket, request) => {
+                socket.send(JSON.stringify({ message: 'success', playerId: null }));
+            },
+        },
+        async (request, reply) => {
+            return reply
+                .status(200)
+                .send({ message: 'success' });
+        },
+    );
 }
