@@ -4,6 +4,26 @@ import * as games from '../../handlers/games/handler.js';
  * @param {import('fastify').FastifyInstance} fastify
  * */
 export default async function(fastify) {
+    const onResponse = async (request, reply) => {
+        const { statusCode } = reply;
+
+        if (statusCode >= 299) {
+            return;
+        }
+
+        const { routeOptions: { url } } = request;
+
+        const messages = {
+            '/games/start':  'game started',
+            '/games/end':    'game ended',
+            '/games/finish': 'game finished',
+        };
+
+        const message = messages[url] || 'game status changed';
+
+        fastify.wsSendAll(message);
+    };
+
     fastify.post(
         '/start',
         {
@@ -35,6 +55,7 @@ export default async function(fastify) {
                     },
                 },
             },
+            onResponse,
         },
         async (request, reply) => {
             const { statusCode, ...data } = await games.startGame(request);
@@ -57,6 +78,7 @@ export default async function(fastify) {
                     },
                 },
             },
+            onResponse,
         },
         async (request, reply) => {
             const { statusCode, ...data } = await games.endGame();
@@ -136,6 +158,7 @@ export default async function(fastify) {
                     },
                 },
             },
+            onResponse,
         },
         async (request, reply) => {
             const { statusCode, ...data } = await games.finishGame();
