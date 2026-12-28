@@ -4,7 +4,7 @@ import * as games from '../../handlers/games/handler.js';
  * @param {import('fastify').FastifyInstance} fastify
  * */
 export default async function(fastify) {
-    const onResponse = async (request, reply) => {
+    const onResponse = (request, reply) => {
         const { statusCode } = reply;
 
         if (statusCode >= 299) {
