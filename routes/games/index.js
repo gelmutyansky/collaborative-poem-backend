@@ -121,6 +121,7 @@ export default async function(fastify) {
                                                     type:     'string',
                                                     nullable: true,
                                                 },
+                                                playerId:                  { type: 'number' },
                                             },
                                         },
                                     },
@@ -182,7 +183,7 @@ export default async function(fastify) {
                 },
             },
             wsHandler: (socket, request) => {
-                socket.send(JSON.stringify({ message: 'success', playerId: null }));
+                // socket.send(JSON.stringify({ message: 'success', playerId: null }));
             },
         },
         async (request, reply) => {
