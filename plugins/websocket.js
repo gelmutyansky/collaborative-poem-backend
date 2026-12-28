@@ -9,7 +9,9 @@ export default fp(async (fastify) => {
         message = JSON.stringify({ message, playerId });
 
         for (const socket of server.clients) {
-            socket.send(message);
+            if (socket.readyState === 1) {
+                socket.send(message);
+            }
         }
     })
 });
