@@ -4,6 +4,23 @@ import * as gamers from '../../handlers/gamers/handler.js';
  * @param {import('fastify').FastifyInstance} fastify
  * */
 export default async function(fastify) {
+    const onResponse = (request, reply) => {
+        const { statusCode } = reply;
+
+        if (statusCode >= 299) {
+            return;
+        }
+
+        const { routeOptions: { url }, cookies: { playerId } } = request;
+
+        const messages = {
+            '/gamers/avatar/upload': 'gamer avatar uploaded',
+        };
+
+        const message = messages[url] || 'game status changed';
+        fastify.wsSendAll(message, playerId);
+    };
+
     fastify.post(
         '/connect',
         {
@@ -37,6 +54,7 @@ export default async function(fastify) {
                     },
                 },
             },
+            onResponse,
         },
         async (request, reply) => {
             const { statusCode, ...data } = await gamers.connectGamer(request);
@@ -76,6 +94,7 @@ export default async function(fastify) {
                     message: 'success',
                 });
         },
+        onResponse,
     );
 
     fastify.post(
@@ -91,6 +110,7 @@ export default async function(fastify) {
                     },
                 },
             },
+            onResponse,
         },
         async (request, reply) => {
             const { statusCode, ...data } = await gamers.uploadAvatar(request);

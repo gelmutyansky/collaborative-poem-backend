@@ -4,6 +4,27 @@ import * as poemLines from '../../../handlers/poems/lines/handler.js';
  * @param {import('fastify').FastifyInstance} fastify
  * */
 export default async function(fastify) {
+    const onResponse = (request, reply) => {
+        const { statusCode } = reply;
+
+        if (statusCode >= 299) {
+            return;
+        }
+
+        const { routeOptions: { url }, cookies: { playerId } } = request;
+
+        const messages = {
+            '/poems/lines/start/submit':    'poem line start submitted',
+            '/poems/lines/start/unsubmit':  'poem line start unsubmitted',
+            '/poems/lines/finish/submit':   'poem line finish submitted',
+            '/poems/lines/finish/unsubmit': 'poem line finish unsubmitted',
+        };
+
+        const message = messages[url] || 'game status changed';
+
+        fastify.wsSendAll(message, playerId);
+    };
+
     fastify.post(
         '/start/submit',
         {
@@ -29,6 +50,7 @@ export default async function(fastify) {
                     },
                 },
             },
+            onResponse,
         },
         async (request, reply) => {
             const { statusCode, ...data } = await poemLines.submitPoemLineStart(request);
@@ -51,6 +73,7 @@ export default async function(fastify) {
                     },
                 },
             },
+            onResponse,
         },
         async (request, reply) => {
             const { statusCode, ...data } = await poemLines.unsubmitPoemLineStart(request);
@@ -85,6 +108,7 @@ export default async function(fastify) {
                     },
                 },
             },
+            onResponse,
         },
         async (request, reply) => {
             const { statusCode, ...data } = await poemLines.submitPoemLineFinish(request);
@@ -107,6 +131,7 @@ export default async function(fastify) {
                     },
                 },
             },
+            onResponse,
         },
         async (request, reply) => {
             const { statusCode, ...data } = await poemLines.unsubmitPoemLineFinish(request);
