@@ -257,4 +257,72 @@ export default async function(fastify) {
                 .send(data);
         },
     );
+
+    fastify.get(
+        '/dialog/all/:playerId',
+        {
+            schema: {
+                response: {
+                    200:     {
+                        type:       'object',
+                        properties: {
+                            message: {
+                                type:       'object',
+                                properties: {
+                                    dialogMessages: {
+                                        type:  'array',
+                                        items: {
+                                            type:       'object',
+                                            properties: {
+                                                sent:       { type: 'boolean' },
+                                                text:       {
+                                                    type:  'array',
+                                                    items: { type: 'string' },
+                                                },
+                                                playerName: { type: 'string' },
+                                                avatarUrl:  {
+                                                    type:     'string',
+                                                    nullable: true,
+                                                },
+                                            },
+                                        },
+                                    },
+                                    hiddenMessages: {
+                                        type:  'array',
+                                        items: {
+                                            type:       'object',
+                                            properties: {
+                                                sent:       { type: 'boolean' },
+                                                text:       {
+                                                    type:  'array',
+                                                    items: { type: 'string' },
+                                                },
+                                                playerName: { type: 'string' },
+                                                avatarUrl:  {
+                                                    type:     'string',
+                                                    nullable: true,
+                                                },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    default: {
+                        type:       'object',
+                        properties: {
+                            message: { type: 'string' },
+                        },
+                    },
+                },
+            },
+        },
+        async (request, reply) => {
+            const { statusCode, ...data } = await poemLines.getDialogMessagesAll(request);
+            return reply
+                .status(statusCode)
+                .send(data);
+        },
+    );
 }
