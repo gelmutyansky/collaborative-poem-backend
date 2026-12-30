@@ -309,11 +309,13 @@ async function getDialogMessages({ cookies }) {
 
 /**
  * Отображение цельной поэмы в виде сообщений после окончания написания
+ * @param { Object } params
+ * @param { string? } params.playerId
  * @param { Object } cookies
- * @param { string } cookies.playerId
+ * @param { string? } cookies.playerId
  * @returns { Promise<{ message: string | { dialogMessages: { sent: boolean, text: string[], playerName: string, avatarUrl: string | null }[], hiddenMessages: { sent: boolean, text: string[], playerName: string, avatarUrl: string | null }[] }, statusCode: number }>}
  * */
-async function getDialogMessagesAll({ cookies }) {
+async function getDialogMessagesAll({ params, cookies }) {
     let data = {
         message:    'error',
         statusCode: 500,
@@ -322,9 +324,12 @@ async function getDialogMessagesAll({ cookies }) {
     const funcName = getDialogMessagesAll.name;
 
     try {
-        const {
-            playerId,
-        } = cookies;
+        const playerId = cookies?.playerId || params?.playerId;
+
+        if (!playerId) {
+            data.message = 'no player id'
+            return data;
+        }
 
         const dialogMessages = [];
         const hiddenMessages = [];
