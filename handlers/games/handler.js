@@ -258,9 +258,103 @@ async function finishGame() {
     return data;
 }
 
+/**
+ * Перезапуск игры (для архива игр)
+ * @param { Object } body
+ * @param { number } body.gameId
+ * @returns { Promise<{ message: string, statusCode: number }>}
+ * */
+async function restartGame({ body }) {
+    let data = {
+        message:    'error',
+        statusCode: 500,
+    };
+
+    const funcName = restartGame.name;
+
+    try {
+        const {
+            gameId,
+        } = body;
+
+        const queryCheckExistingGame = `SELECT
+                                        FROM games
+                                        WHERE "isActive" IS TRUE`;
+        const resCheckExistingGame = await db.query(queryCheckExistingGame);
+
+        if (resCheckExistingGame.rows.length !== 0) {
+            data = {
+                message:    'game active',
+                statusCode: 503,
+            };
+            return data;
+        }
+
+        const queryUpdateGame = `UPDATE games
+                                 SET "isActive"   = TRUE,
+                                     "updateDate" = NOW()
+                                 WHERE "gameId" = $1
+                                   AND "isActive" IS FALSE`;
+        const paramsUpdateGame = [ gameId ];
+        const resUpdateGame = await db.query(queryUpdateGame, paramsUpdateGame);
+
+        if (resUpdateGame.rowCount !== 1) {
+            console.error(`${ funcName }: Не получилось возобновить игру (paramsUpdateGame: ${ JSON.stringify(paramsUpdateGame) })`);
+            return data;
+        }
+
+        data = {
+            message:    'success',
+            statusCode: 200,
+        };
+    }
+    catch (e) {
+        data = errorHandler(e, funcName);
+    }
+
+    return data;
+}
+
+/**
+ * Получение списка неактивных игр (архивных)
+ * @returns { Promise<{ message: string | { games: { gameId: number, gameName: string, createDate: string }[] }, statusCode: number }>}
+ * */
+async function getInactiveGames() {
+    let data = {
+        message:    'error',
+        statusCode: 500,
+    };
+
+    const funcName = getInactiveGames.name;
+
+    try {
+        const queryInactiveGames = `SELECT "gameId",
+                                           "gameName",
+                                           "createDate"
+                                    FROM games
+                                    WHERE "isActive" IS FALSE
+                                    ORDER BY "createDate" DESC`;
+        const resInactiveGames = await db.query(queryInactiveGames);
+
+        data = {
+            message:    {
+                games: resInactiveGames.rows,
+            },
+            statusCode: 200,
+        };
+    }
+    catch (e) {
+        data = errorHandler(e, funcName);
+    }
+
+    return data;
+}
+
 export {
     startGame,
     endGame,
     getGameStatus,
     finishGame,
+    restartGame,
+    getInactiveGames,
 };
