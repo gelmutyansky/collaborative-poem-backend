@@ -114,15 +114,16 @@ export default async function(fastify) {
                                         items: {
                                             type:       'object',
                                             properties: {
-                                                gamerId:                   { type: 'number' },
-                                                playerName:                { type: 'string' },
-                                                isPoemLineStartSubmitted:  { type: 'boolean' },
-                                                isPoemLineFinishSubmitted: { type: 'boolean' },
-                                                avatarUrl:                 {
+                                                gamerId:                      { type: 'number' },
+                                                playerId:                     { type: 'number' },
+                                                playerName:                   { type: 'string' },
+                                                isPoemLineStartSubmitted:     { type: 'boolean' },
+                                                isPoemLineFinishSubmitted:    { type: 'boolean' },
+                                                isPoemLineFinishSubmittedAll: { type: 'boolean' },
+                                                avatarUrl:                    {
                                                     type:     'string',
                                                     nullable: true,
                                                 },
-                                                playerId:                  { type: 'number' },
                                             },
                                         },
                                     },
