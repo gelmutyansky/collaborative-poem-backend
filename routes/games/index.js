@@ -14,9 +14,10 @@ export default async function(fastify) {
         const { routeOptions: { url } } = request;
 
         const messages = {
-            '/games/start':  'game started',
-            '/games/end':    'game ended',
-            '/games/finish': 'game finished',
+            '/games/start':   'game started',
+            '/games/end':     'game ended',
+            '/games/finish':  'game finished',
+            '/games/restart': 'game restarted',
         };
 
         const message = messages[url] || 'game status changed';
@@ -190,6 +191,83 @@ export default async function(fastify) {
             return reply
                 .status(200)
                 .send({ message: 'success' });
+        },
+    );
+
+    fastify.post(
+        '/restart',
+        {
+            schema: {
+                body:     {
+                    type:       'object',
+                    properties: {
+                        gameId: {
+                            type: 'number',
+                        },
+                    },
+                    required:   [
+                        'gameId',
+                    ],
+                },
+                response: {
+                    default: {
+                        type:       'object',
+                        properties: {
+                            message: { type: 'string' },
+                        },
+                    },
+                },
+            },
+            onResponse,
+        },
+        async (request, reply) => {
+            const { statusCode, ...data } = await games.restartGame(request);
+            return reply
+                .status(statusCode)
+                .send(data);
+        },
+    );
+
+    fastify.get(
+        '/inactive',
+        {
+            schema: {
+                response: {
+                    200:     {
+                        type:       'object',
+                        properties: {
+                            message: {
+                                type:       'object',
+                                properties: {
+                                    games: {
+                                        type:  'array',
+                                        items: {
+                                            type:       'object',
+                                            properties: {
+                                                gameId:     { type: 'number' },
+                                                gameName:   { type: 'string' },
+                                                createDate: { type: 'string' },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    default: {
+                        type:       'object',
+                        properties: {
+                            message: { type: 'string' },
+                        },
+                    },
+                },
+            },
+        },
+        async (request, reply) => {
+            const { statusCode, ...data } = await games.getInactiveGames();
+            return reply
+                .status(statusCode)
+                .send(data);
         },
     );
 }
